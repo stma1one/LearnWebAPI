@@ -16,16 +16,16 @@
 
 ---
 
-## ארכיטקטורה ותרשימי UML (מעודכן לשלב 3)
+## ארכיטקטורה ותרשימי UML (מעודכן לשלב 4)
 
-בשלב 3 מצטרפת שכבת `Services/` (`APIConfig`, `IProductApiService`, `ProductApiService`) המוזרקת ל־`ProductViewModel` באמצעות Dependency Injection:
+בשלב 4 מתווספת מחלקת התגובה `ProductResponse` ושליחת בקשות `HTTP POST` עם `StringContent` וטיפול בשגיאות `401` / `404` / `500`:
 
 ```mermaid
 flowchart LR
     V["Views / ProductPage.xaml"] <-->|DataBinding & ICommand| VM["ViewModels / ProductViewModel"]
     VM -->|DI: IProductApiService| S["Services / ProductApiService"]
-    S -->|HTTP GET + JSON| API["fake.jsonmockapi.com"]
-    S -->|Deserialize| M["Models / Product"]
+    S -->|GET / POST + JSON| API["fake.jsonmockapi.com"]
+    S -->|Serialize / Deserialize| M["Models / Product & ProductResponse"]
 ```
 
 ```mermaid
@@ -66,8 +66,9 @@ classDiagram
 
 ---
 
-## אינדקס מדריכי השלבים (עד שלב 3)
+## אינדקס מדריכי השלבים (עד שלב 4)
 
 1. [שלב 1 — תשתית MVVM והכרת עולם ה-WebAPI](Guides/Stage-01-MVVM-Foundation-Guide.md)
 2. [שלב 2 — מהו JSON? (Serialize ו-Deserialize)](Guides/Stage-02-JSON-Serialization-Guide.md)
 3. [שלב 3 — מהשרת למסך (HttpClient, ProductApiService ו-DI)](Guides/Stage-03-HTTP-GET-Guide.md)
+4. [שלב 4 — מהאפליקציה לשרת (HTTP POST, StringContent ו-ProductResponse)](Guides/Stage-04-HTTP-POST-Guide.md)

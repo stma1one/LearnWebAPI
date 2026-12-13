@@ -35,6 +35,12 @@ classDiagram
     +decimal Price
     +string Currency
   }
+  class ProductResponse {
+    +int Id
+    +string ProductName
+    +decimal Price
+    +string Currency
+  }
   class APIConfig {
   }
   class IProductApiService {
@@ -43,6 +49,8 @@ classDiagram
   class ProductApiService {
     +GetProductAsync() Task~Product?~
     +GetProductsAsync() Task~List~Product~~
+    +CreateProductAsync() Task~string~
+    +ParseProductResponse() ProductResponse?
   }
   class BaseViewModel {
   }
@@ -50,6 +58,7 @@ classDiagram
     +ObservableCollection~Product~ Products
     +LoadProductFromApiAsync() Task
     +LoadProductsListAsync() Task
+    +CreateProductAsync() Task
   }
   class ProductPage {
   }

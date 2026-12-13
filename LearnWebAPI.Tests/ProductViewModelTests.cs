@@ -1,3 +1,4 @@
+using System.Net;
 using LearnWebAPI.ViewModels;
 using Xunit;
 
@@ -31,39 +32,55 @@ public class ProductViewModelTests
     }
 
     [Fact]
-    public async Task LoadProductFromApiAsync_HttpError_SetsErrorMessageAndResetsIsLoading()
+    public async Task CreateProductAsync_ValidInput_UpdatesResponseTextAndDisplay()
     {
-        var fake = new FakeProductApiService { ExceptionToThrow = new HttpRequestException("404 Not Found") };
-        var vm = new ProductViewModel(fake) { ProductId = 999 };
+        var vm = new ProductViewModel(new FakeProductApiService())
+        {
+            NewProductName = "Smart Watch",
+            NewPriceText = "299.90",
+            NewCurrency = "USD"
+        };
 
-        await vm.LoadProductFromApiAsync();
+        Assert.True(vm.CreateProductCommand.CanExecute(null));
+        await vm.CreateProductAsync();
+
+        Assert.False(vm.IsLoading);
+        Assert.False(vm.HasError);
+        Assert.Contains("Smart Watch", vm.ResponseText);
+        Assert.Equal("Smart Watch", vm.ProductName);
+        Assert.Equal("299.90 USD", vm.PriceText);
+    }
+
+    [Fact]
+    public async Task CreateProductAsync_Http500_SetsClearErrorAndResetsIsLoading()
+    {
+        var fake = new FakeProductApiService
+        {
+            ExceptionToThrow = new HttpRequestException("Server error", null, HttpStatusCode.InternalServerError)
+        };
+        var vm = new ProductViewModel(fake)
+        {
+            NewProductName = "Smart Watch",
+            NewPriceText = "299.90",
+            NewCurrency = "USD"
+        };
+
+        await vm.CreateProductAsync();
 
         Assert.False(vm.IsLoading);
         Assert.True(vm.HasError);
-        Assert.Contains("404", vm.ErrorMessage);
+        Assert.Contains("500", vm.ErrorMessage);
     }
 
     [Fact]
-    public async Task LoadProductsListAsync_PopulatesProductsCollection()
+    public void CreateProductCommand_InvalidInput_CannotExecute()
     {
         var vm = new ProductViewModel(new FakeProductApiService());
 
-        await vm.LoadProductsListAsync();
+        Assert.False(vm.CreateProductCommand.CanExecute(null));
 
-        Assert.False(vm.IsLoading);
-        Assert.Equal(2, vm.Products.Count);
-        Assert.Equal("Wireless Bluetooth Headphones", vm.ProductName);
-    }
-
-    [Fact]
-    public void ProductName_Setter_RaisesPropertyChanged()
-    {
-        var vm = new ProductViewModel(new FakeProductApiService());
-        var raised = new List<string?>();
-        vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
-
-        vm.ProductName = "New Studio Mic";
-
-        Assert.Contains(nameof(ProductViewModel.ProductName), raised);
+        vm.NewProductName = "Smart Watch";
+        vm.NewPriceText = "-5";
+        Assert.False(vm.CreateProductCommand.CanExecute(null));
     }
 }

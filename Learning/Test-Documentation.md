@@ -31,3 +31,13 @@
 | `ProductApiServiceTests.cs` | `ProductApiService` | `GetProductAsync_NotFound_ThrowsHttpRequestException` | אימות ש־`EnsureSuccessStatusCode()` זורק חריגה בקוד `404` |
 | `ProductViewModelTests.cs` | `ProductViewModel` | `LoadProductFromApiAsync_Success_UpdatesDisplayAndResetsIsLoading` | טעינה מהשירות ועדכון `ProductName`, `PriceText` ו־`IsLoading` |
 | `ProductViewModelTests.cs` | `ProductViewModel` | `LoadProductFromApiAsync_HttpError_SetsErrorMessageAndResetsIsLoading` | הצגת שגיאה וכיבוי `IsLoading` בכישלון רשת |
+
+## שלב 4 (`stage-04-http-post` — בקשות POST ומחלקת ProductResponse)
+
+| קובץ בדיקה | רכיב נבדק | תרחיש בדיקה | מטרת הבדיקה |
+| :--- | :--- | :--- | :--- |
+| `ProductApiServiceTests.cs` | `ProductApiService` | `CreateProductAsync_SendsJsonBodyAndReturnsRawResponse` | אימות שליחת `POST products` עם JSON ופענוח `ProductResponse` |
+| `ProductApiServiceTests.cs` | `ProductApiService` | `CreateProductAsync_ServerError500_ThrowsHttpRequestException` | אימות טיפול בשגיאת שרת `500` |
+| `ProductViewModelTests.cs` | `ProductViewModel` | `CreateProductAsync_ValidInput_UpdatesResponseTextAndDisplay` | אימות עדכון `ResponseText` ותצוגת המוצר לאחר `POST` |
+| `ProductViewModelTests.cs` | `ProductViewModel` | `CreateProductAsync_Http500_SetsClearErrorAndResetsIsLoading` | הצגת הודעת שגיאה 500 ואיפוס `IsLoading` בכישלון |
+| `ProductViewModelTests.cs` | `ProductViewModel` | `CreateProductCommand_InvalidInput_CannotExecute` | וידוא ש־`CanExecute` חוסם מחיר שלילי או שם ריק |

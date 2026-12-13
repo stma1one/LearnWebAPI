@@ -26,8 +26,10 @@ public class JsonSerializationTests
     [Fact]
     public void DeserializeProductCommand_IgnoresExtraFieldsAndMatchesCaseInsensitive()
     {
-        var vm = new ProductViewModel(new FakeProductApiService());
-        vm.LoadSampleJsonWithExtraFieldsCommand.Execute(null);
+        var vm = new ProductViewModel(new FakeProductApiService())
+        {
+            JsonText = "{\"id\":1,\"productName\":\"Wireless Bluetooth Headphones\",\"description\":\"Extra\",\"price\":129.99,\"stock\":120,\"currency\":\"USD\"}"
+        };
 
         Assert.True(vm.DeserializeProductCommand.CanExecute(null));
         vm.DeserializeProductCommand.Execute(null);

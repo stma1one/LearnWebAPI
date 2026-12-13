@@ -6,7 +6,7 @@
              x:Class="LearnWebAPI.Views.ProductPage"
              x:DataType="vm:ProductViewModel"
              FlowDirection="RightToLeft"
-             Title="לימוד WebAPI - שלב 3 (GET)">
+             Title="לימוד WebAPI - שלב 4 (POST)">
 
     <ScrollView>
         <VerticalStackLayout Padding="20" Spacing="16">
@@ -15,7 +15,7 @@
             <Border StrokeShape="RoundRectangle 14" BackgroundColor="{StaticResource Primary}" Padding="16">
                 <VerticalStackLayout Spacing="4">
                     <Label Text="מעבדת WebAPI ב-.NET MAUI" FontSize="20" FontAttributes="Bold" TextColor="White" />
-                    <Label Text="שלב 3 (stage-03-http-get): מהשרת למסך — HttpClient, ProductApiService ו-DI" FontSize="13" TextColor="#E0E7FF" />
+                    <Label Text="שלב 4 (stage-04-http-post): מהאפליקציה לשרת — POST, StringContent ו-ProductResponse" FontSize="13" TextColor="#E0E7FF" />
                 </VerticalStackLayout>
             </Border>
 
@@ -30,21 +30,18 @@
                 <Label Text="{Binding StatusMessage}" TextColor="#166534" FontSize="13" />
             </Border>
 
-            <!-- כרטיס GET מהשרת -->
-            <Border StrokeShape="RoundRectangle 12" Stroke="#4F46E5" BackgroundColor="White" Padding="16">
+            <!-- כרטיס GET -->
+            <Border StrokeShape="RoundRectangle 12" Stroke="#CBD5E1" BackgroundColor="White" Padding="16">
                 <VerticalStackLayout Spacing="10">
-                    <Label Text="קבלת מוצר מהשרת (HTTP GET)" FontSize="16" FontAttributes="Bold" TextColor="#312E81" />
+                    <Label Text="קבלת מוצר מהשרת (HTTP GET)" FontSize="16" FontAttributes="Bold" TextColor="#0F172A" />
 
                     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
                         <Label Text="מזהה (Id):" VerticalOptions="Center" TextColor="#475569" />
                         <Entry Grid.Column="1" AutomationId="ProductIdEntry" Keyboard="Numeric" Text="{Binding ProductId}" />
-                        <Button Grid.Column="2" AutomationId="LoadProductButton" Text="טען מהשרת (GET)" Command="{Binding LoadProductFromApiCommand}" />
+                        <Button Grid.Column="2" AutomationId="LoadProductButton" Text="טען (GET)" Command="{Binding LoadProductFromApiCommand}" />
                     </Grid>
 
-                    <Button AutomationId="LoadProductsListButton"
-                            Text="טען 10 מוצרים (GET products?length=10)"
-                            BackgroundColor="#0D9488"
-                            Command="{Binding LoadProductsListCommand}" />
+                    <Button AutomationId="LoadProductsListButton" Text="טען 10 מוצרים (GET products?length=10)" BackgroundColor="#0D9488" Command="{Binding LoadProductsListCommand}" />
 
                     <BoxView HeightRequest="1" Color="#E2E8F0" />
 
@@ -56,7 +53,35 @@
                 </VerticalStackLayout>
             </Border>
 
-            <!-- רשימת מוצרים מהשרת -->
+            <!-- כרטיס POST -->
+            <Border StrokeShape="RoundRectangle 12" Stroke="#4F46E5" BackgroundColor="White" Padding="16">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="שליחת מוצר חדש לשרת (HTTP POST)" FontSize="16" FontAttributes="Bold" TextColor="#312E81" />
+                    <Label Text="JSONMockAPI מדמה יצירה ומחזיר JSON תגובה — הנתון אינו נשמר קבוע בשרת." FontSize="12" TextColor="#64748B" />
+
+                    <Entry AutomationId="NewProductNameEntry" Placeholder="שם המוצר (למשל Smart Watch)" Text="{Binding NewProductName}" />
+
+                    <Grid ColumnDefinitions="*,110" ColumnSpacing="10">
+                        <Entry AutomationId="NewPriceEntry" Placeholder="מחיר (למשל 299.90)" Keyboard="Numeric" Text="{Binding NewPriceText}" />
+                        <Entry Grid.Column="1" AutomationId="NewCurrencyEntry" Placeholder="מטבע" Text="{Binding NewCurrency}" />
+                    </Grid>
+
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                        <Button AutomationId="CreateProductButton" Text="שלח לשרת (POST products)" Command="{Binding CreateProductCommand}" />
+                        <Button Grid.Column="1" Text="נקה" BackgroundColor="#64748B" Command="{Binding ClearFormCommand}" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- תיבת תגובה מהשרת (ResponseText) -->
+            <Border StrokeShape="RoundRectangle 12" Stroke="#CBD5E1" BackgroundColor="#0F172A" Padding="14">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="תשובת השרת הגולמית (ResponseText)" FontSize="12" TextColor="#94A3B8" />
+                    <Label AutomationId="ResponseTextLabel" Text="{Binding ResponseText}" FlowDirection="LeftToRight" FontSize="12.5" TextColor="#A5F3FC" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- רשימת מוצרים -->
             <Border StrokeShape="RoundRectangle 12" Stroke="#CBD5E1" BackgroundColor="White" Padding="16">
                 <VerticalStackLayout Spacing="8">
                     <Label Text="רשימת מוצרים (CollectionView)" FontSize="16" FontAttributes="Bold" TextColor="#0F172A" />
@@ -81,26 +106,6 @@
                             </DataTemplate>
                         </CollectionView.ItemTemplate>
                     </CollectionView>
-                </VerticalStackLayout>
-            </Border>
-
-            <!-- מעבדת JSON -->
-            <Border StrokeShape="RoundRectangle 12" Stroke="#CBD5E1" BackgroundColor="White" Padding="16">
-                <VerticalStackLayout Spacing="10">
-                    <Label Text="מעבדת JSON (Serialize / Deserialize)" FontSize="15" FontAttributes="Bold" TextColor="#0F172A" />
-                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
-                        <Button AutomationId="SerializeButton" Text="Serialize" Command="{Binding SerializeProductCommand}" />
-                        <Button Grid.Column="1" AutomationId="DeserializeButton" Text="Deserialize" BackgroundColor="#0D9488" Command="{Binding DeserializeProductCommand}" />
-                    </Grid>
-                    <Editor AutomationId="JsonTextEditor" Text="{Binding JsonText}" FlowDirection="LeftToRight" HeightRequest="120" FontSize="12" />
-                </VerticalStackLayout>
-            </Border>
-
-            <!-- תיבת פלט -->
-            <Border StrokeShape="RoundRectangle 12" Stroke="#CBD5E1" BackgroundColor="#0F172A" Padding="14">
-                <VerticalStackLayout Spacing="6">
-                    <Label Text="פלט / ResponseText" FontSize="12" TextColor="#94A3B8" />
-                    <Label AutomationId="ResponseTextLabel" Text="{Binding ResponseText}" FlowDirection="LeftToRight" FontSize="13" TextColor="#E2E8F0" />
                 </VerticalStackLayout>
             </Border>
 

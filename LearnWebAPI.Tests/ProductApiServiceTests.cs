@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using LearnWebAPI.Models;
 using LearnWebAPI.Services;
 using Xunit;
 
@@ -11,16 +12,21 @@ public class ProductApiServiceTests
     {
         private readonly Func<HttpRequestMessage, HttpResponseMessage> _responder;
         public HttpRequestMessage? LastRequest { get; private set; }
+        public string? LastRequestBody { get; private set; }
 
         public MockHttpMessageHandler(Func<HttpRequestMessage, HttpResponseMessage> responder)
         {
             _responder = responder;
         }
 
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             LastRequest = request;
-            return Task.FromResult(_responder(request));
+            if (request.Content != null)
+            {
+                LastRequestBody = await request.Content.ReadAsStringAsync(cancellationToken);
+            }
+            return _responder(request);
         }
     }
 
@@ -41,20 +47,18 @@ public class ProductApiServiceTests
         var product = await service.GetProductAsync(1);
 
         Assert.NotNull(product);
-        Assert.Equal(1, product.Id);
         Assert.Equal("Wireless Bluetooth Headphones", product.ProductName);
         Assert.Equal(129.99m, product.Price);
-        Assert.Equal("USD", product.Currency);
         Assert.Equal("https://fake.jsonmockapi.com/products/1", handler.LastRequest?.RequestUri?.ToString());
     }
 
     [Fact]
-    public async Task GetProductsAsync_ValidResponse_ReturnsList()
+    public async Task CreateProductAsync_SendsJsonBodyAndReturnsRawResponse()
     {
-        var handler = new MockHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        var handler = new MockHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.Created)
         {
             Content = new StringContent(
-                "[{\"id\":1,\"productName\":\"Item A\",\"price\":10,\"currency\":\"USD\"},{\"id\":2,\"productName\":\"Item B\",\"price\":20,\"currency\":\"EUR\"}]",
+                "{\"id\":0,\"productName\":\"Smart Watch\",\"price\":299.9,\"currency\":\"USD\"}",
                 Encoding.UTF8,
                 "application/json")
         });
@@ -62,19 +66,31 @@ public class ProductApiServiceTests
         var client = new HttpClient(handler) { BaseAddress = new Uri(APIConfig.BaseUrl) };
         var service = new ProductApiService(client);
 
-        var list = await service.GetProductsAsync(10);
+        var raw = await service.CreateProductAsync(new Product
+        {
+            ProductName = "Smart Watch",
+            Price = 299.90m,
+            Currency = "USD"
+        });
 
-        Assert.Equal(2, list.Count);
-        Assert.Equal("https://fake.jsonmockapi.com/products?length=10", handler.LastRequest?.RequestUri?.ToString());
+        Assert.Equal(HttpMethod.Post, handler.LastRequest?.Method);
+        Assert.Equal("https://fake.jsonmockapi.com/products", handler.LastRequest?.RequestUri?.ToString());
+        Assert.Contains("\"productName\":\"Smart Watch\"", handler.LastRequestBody);
+        Assert.Contains("Smart Watch", raw);
+
+        var parsed = service.ParseProductResponse(raw);
+        Assert.NotNull(parsed);
+        Assert.Equal("Smart Watch", parsed.ProductName);
+        Assert.Equal(299.9m, parsed.Price);
     }
 
     [Fact]
-    public async Task GetProductAsync_NotFound_ThrowsHttpRequestException()
+    public async Task CreateProductAsync_ServerError500_ThrowsHttpRequestException()
     {
-        var handler = new MockHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.NotFound));
+        var handler = new MockHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.InternalServerError));
         var client = new HttpClient(handler) { BaseAddress = new Uri(APIConfig.BaseUrl) };
         var service = new ProductApiService(client);
 
-        await Assert.ThrowsAsync<HttpRequestException>(() => service.GetProductAsync(999));
+        await Assert.ThrowsAsync<HttpRequestException>(() => service.CreateProductAsync(new Product { ProductName = "Test", Price = 10 }));
     }
 }

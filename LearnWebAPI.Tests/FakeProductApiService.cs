@@ -1,3 +1,4 @@
+using System.Text.Json;
 using LearnWebAPI.Models;
 using LearnWebAPI.Services;
 
@@ -5,6 +6,8 @@ namespace LearnWebAPI.Tests;
 
 internal sealed class FakeProductApiService : IProductApiService
 {
+    private readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults.Web);
+
     public Product? ProductToReturn { get; set; } = new Product
     {
         Id = 1,
@@ -19,6 +22,9 @@ internal sealed class FakeProductApiService : IProductApiService
         new Product { Id = 2, ProductName = "Mechanical Gaming Keyboard", Price = 89.50m, Currency = "USD" }
     };
 
+    public string CreateResponseJson { get; set; } =
+        "{\"id\":101,\"productName\":\"Smart Watch\",\"price\":299.90,\"currency\":\"USD\"}";
+
     public Exception? ExceptionToThrow { get; set; }
 
     public Task<Product?> GetProductAsync(int id)
@@ -31,5 +37,16 @@ internal sealed class FakeProductApiService : IProductApiService
     {
         if (ExceptionToThrow != null) throw ExceptionToThrow;
         return Task.FromResult(ProductsToReturn);
+    }
+
+    public Task<string> CreateProductAsync(Product product)
+    {
+        if (ExceptionToThrow != null) throw ExceptionToThrow;
+        return Task.FromResult(CreateResponseJson);
+    }
+
+    public ProductResponse? ParseProductResponse(string responseJson)
+    {
+        return JsonSerializer.Deserialize<ProductResponse>(responseJson, _jsonOptions);
     }
 }
