@@ -35,15 +35,28 @@ classDiagram
     +decimal Price
     +string Currency
   }
+  class APIConfig {
+  }
+  class IProductApiService {
+    <<interface>>
+  }
+  class ProductApiService {
+    +GetProductAsync() Task~Product?~
+    +GetProductsAsync() Task~List~Product~~
+  }
   class BaseViewModel {
   }
   class ProductViewModel {
     +ObservableCollection~Product~ Products
+    +LoadProductFromApiAsync() Task
+    +LoadProductsListAsync() Task
   }
   class ProductPage {
   }
+  IProductApiService <|-- ProductApiService
   INotifyPropertyChanged <|-- BaseViewModel
   BaseViewModel <|-- ProductViewModel
+  ProductViewModel ..> IProductApiService : DI
   ContentPage <|-- ProductPage
   ProductPage ..> ProductViewModel : DI
 ```

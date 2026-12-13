@@ -21,3 +21,13 @@
 | `JsonSerializationTests.cs` | `ProductViewModel` | `DeserializeProductCommand_IgnoresExtraFieldsAndMatchesCaseInsensitive` | אימות התעלמות משדות נוספים והתאמת שמות ללא תלות ברישיות |
 | `JsonSerializationTests.cs` | `ProductViewModel` | `DeserializeProductCommand_MalformedJson_SetsErrorMessage` | אימות טיפול ב־`JsonException` בלי קריסה |
 | `JsonSerializationTests.cs` | `ProductViewModel` | `DeserializeProductCommand_EmptyJson_CannotExecute` | אימות ש־`CanExecute` מונע הפעלה על טקסט ריק |
+
+## שלב 3 (`stage-03-http-get` — שכבת Services ובקשות GET)
+
+| קובץ בדיקה | רכיב נבדק | תרחיש בדיקה | מטרת הבדיקה |
+| :--- | :--- | :--- | :--- |
+| `ProductApiServiceTests.cs` | `ProductApiService` | `GetProductAsync_ValidResponse_DeserializesProduct` | אימות שליחת `GET products/1` ופענוח JSON ל־`Product` |
+| `ProductApiServiceTests.cs` | `ProductApiService` | `GetProductsAsync_ValidResponse_ReturnsList` | אימות שליחת `GET products?length=10` ופענוח מערך JSON |
+| `ProductApiServiceTests.cs` | `ProductApiService` | `GetProductAsync_NotFound_ThrowsHttpRequestException` | אימות ש־`EnsureSuccessStatusCode()` זורק חריגה בקוד `404` |
+| `ProductViewModelTests.cs` | `ProductViewModel` | `LoadProductFromApiAsync_Success_UpdatesDisplayAndResetsIsLoading` | טעינה מהשירות ועדכון `ProductName`, `PriceText` ו־`IsLoading` |
+| `ProductViewModelTests.cs` | `ProductViewModel` | `LoadProductFromApiAsync_HttpError_SetsErrorMessageAndResetsIsLoading` | הצגת שגיאה וכיבוי `IsLoading` בכישלון רשת |

@@ -16,14 +16,16 @@
 
 ---
 
-## ארכיטקטורה ותרשימי UML (מעודכן לשלב 2)
+## ארכיטקטורה ותרשימי UML (מעודכן לשלב 3)
 
-בשלב 2 מתווספת שכבת המרת JSON (`System.Text.Json`) בתוך `ProductViewModel`, עדיין ללא תיקיית `Services` וללא בקשות רשת:
+בשלב 3 מצטרפת שכבת `Services/` (`APIConfig`, `IProductApiService`, `ProductApiService`) המוזרקת ל־`ProductViewModel` באמצעות Dependency Injection:
 
 ```mermaid
 flowchart LR
     V["Views / ProductPage.xaml"] <-->|DataBinding & ICommand| VM["ViewModels / ProductViewModel"]
-    VM -->|מנהל אוסף ופריט פעיל| M["Models / Product"]
+    VM -->|DI: IProductApiService| S["Services / ProductApiService"]
+    S -->|HTTP GET + JSON| API["fake.jsonmockapi.com"]
+    S -->|Deserialize| M["Models / Product"]
 ```
 
 ```mermaid
@@ -64,7 +66,8 @@ classDiagram
 
 ---
 
-## אינדקס מדריכי השלבים (עד שלב 2)
+## אינדקס מדריכי השלבים (עד שלב 3)
 
 1. [שלב 1 — תשתית MVVM והכרת עולם ה-WebAPI](Guides/Stage-01-MVVM-Foundation-Guide.md)
 2. [שלב 2 — מהו JSON? (Serialize ו-Deserialize)](Guides/Stage-02-JSON-Serialization-Guide.md)
+3. [שלב 3 — מהשרת למסך (HttpClient, ProductApiService ו-DI)](Guides/Stage-03-HTTP-GET-Guide.md)

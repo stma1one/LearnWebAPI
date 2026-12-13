@@ -8,7 +8,7 @@ public class ProductViewModelTests
     [Fact]
     public void PriceText_FormatsPriceWithProductCurrency()
     {
-        var vm = new ProductViewModel
+        var vm = new ProductViewModel(new FakeProductApiService())
         {
             Price = 149.5m,
             Currency = "EUR"
@@ -18,53 +18,47 @@ public class ProductViewModelTests
     }
 
     [Fact]
-    public void LoadSampleProductCommand_ValidId_UpdatesProductNameAndPriceText()
+    public async Task LoadProductFromApiAsync_Success_UpdatesDisplayAndResetsIsLoading()
     {
-        var vm = new ProductViewModel { ProductId = 2 };
+        var vm = new ProductViewModel(new FakeProductApiService()) { ProductId = 1 };
 
-        vm.LoadSampleProductCommand.Execute(null);
+        await vm.LoadProductFromApiAsync();
 
-        Assert.Equal("Mechanical Gaming Keyboard", vm.ProductName);
-        Assert.Equal("89.50 USD", vm.PriceText);
+        Assert.False(vm.IsLoading);
         Assert.False(vm.HasError);
+        Assert.Equal("Wireless Bluetooth Headphones", vm.ProductName);
+        Assert.Equal("129.99 USD", vm.PriceText);
     }
 
     [Fact]
-    public void LoadSampleProductCommand_MissingId_SetsErrorMessage()
+    public async Task LoadProductFromApiAsync_HttpError_SetsErrorMessageAndResetsIsLoading()
     {
-        var vm = new ProductViewModel { ProductId = 999 };
+        var fake = new FakeProductApiService { ExceptionToThrow = new HttpRequestException("404 Not Found") };
+        var vm = new ProductViewModel(fake) { ProductId = 999 };
 
-        vm.LoadSampleProductCommand.Execute(null);
+        await vm.LoadProductFromApiAsync();
 
+        Assert.False(vm.IsLoading);
         Assert.True(vm.HasError);
-        Assert.Contains("999", vm.ErrorMessage);
+        Assert.Contains("404", vm.ErrorMessage);
     }
 
     [Fact]
-    public void AddLocalProductCommand_CanExecute_ValidatesInputs()
+    public async Task LoadProductsListAsync_PopulatesProductsCollection()
     {
-        var vm = new ProductViewModel();
+        var vm = new ProductViewModel(new FakeProductApiService());
 
-        Assert.False(vm.AddLocalProductCommand.CanExecute(null));
+        await vm.LoadProductsListAsync();
 
-        vm.NewProductName = "USB-C Hub";
-        vm.NewPriceText = "45.90";
-        vm.NewCurrency = "USD";
-
-        Assert.True(vm.AddLocalProductCommand.CanExecute(null));
-
-        var initialCount = vm.Products.Count;
-        vm.AddLocalProductCommand.Execute(null);
-
-        Assert.Equal(initialCount + 1, vm.Products.Count);
-        Assert.Equal("USB-C Hub", vm.ProductName);
-        Assert.Equal("45.90 USD", vm.PriceText);
+        Assert.False(vm.IsLoading);
+        Assert.Equal(2, vm.Products.Count);
+        Assert.Equal("Wireless Bluetooth Headphones", vm.ProductName);
     }
 
     [Fact]
     public void ProductName_Setter_RaisesPropertyChanged()
     {
-        var vm = new ProductViewModel();
+        var vm = new ProductViewModel(new FakeProductApiService());
         var raised = new List<string?>();
         vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
 

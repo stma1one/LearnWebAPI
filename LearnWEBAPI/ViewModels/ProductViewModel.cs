@@ -3,32 +3,35 @@ using System.Globalization;
 using System.Text.Json;
 using System.Windows.Input;
 using LearnWebAPI.Models;
+using LearnWebAPI.Services;
 
 namespace LearnWebAPI.ViewModels;
 
 /// <summary>
-/// שלב 2 (stage-02-json-serialization): מוסיף המרת Product ל-JSON ובחזרה (Serialize / Deserialize)
-/// באמצעות System.Text.Json ו-JsonSerializerDefaults.Web — עדיין ללא בקשות רשת וללא תיקיית Services.
+/// שלב 3 (stage-03-http-get): מקבל את IProductApiService דרך בנאי (DI)
+/// וטוען מוצר בודד (GET products/{id}) או רשימת מוצרים (GET products?length=10) מהשרת.
 /// </summary>
 public class ProductViewModel : BaseViewModel
 {
+    private readonly IProductApiService _productApiService;
     private readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults.Web)
     {
         WriteIndented = true
     };
 
     private int _productId = 1;
-    private string _productName = "Wireless Bluetooth Headphones";
-    private decimal _price = 129.99m;
+    private string _productName = "לחצו על 'טען מוצר מהשרת'";
+    private decimal _price;
     private string _currency = "USD";
     private string _newProductName = string.Empty;
     private string _newPriceText = string.Empty;
     private string _newCurrency = "USD";
     private string _jsonText = string.Empty;
-    private string _responseText = "שלב 2: תרגול Serialize ו-Deserialize ל-JSON (ללא בקשות רשת עדיין).";
+    private string _responseText = "שלב 3: מוכן לשליחת בקשת GET ל-https://fake.jsonmockapi.com";
     private Product? _selectedProduct;
 
-    private readonly Command _loadSampleProductCommand;
+    private readonly Command _loadProductFromApiCommand;
+    private readonly Command _loadProductsListCommand;
     private readonly Command _addLocalProductCommand;
     private readonly Command _clearFormCommand;
     private readonly Command<Product> _selectProductCommand;
@@ -36,16 +39,13 @@ public class ProductViewModel : BaseViewModel
     private readonly Command _deserializeProductCommand;
     private readonly Command _loadSampleJsonWithExtraFieldsCommand;
 
-    public ProductViewModel()
+    public ProductViewModel(IProductApiService productApiService)
     {
-        Products = new ObservableCollection<Product>
-        {
-            new Product { Id = 1, ProductName = "Wireless Bluetooth Headphones", Price = 129.99m, Currency = "USD" },
-            new Product { Id = 2, ProductName = "Mechanical Gaming Keyboard", Price = 89.50m, Currency = "USD" },
-            new Product { Id = 3, ProductName = "Smart Fitness Watch", Price = 199.00m, Currency = "EUR" }
-        };
+        _productApiService = productApiService;
+        Products = new ObservableCollection<Product>();
 
-        _loadSampleProductCommand = new Command(ExecuteLoadSampleProduct, CanLoadSampleProduct);
+        _loadProductFromApiCommand = new Command(async () => await LoadProductFromApiAsync(), CanLoadProductFromApi);
+        _loadProductsListCommand = new Command(async () => await LoadProductsListAsync(), () => !IsLoading);
         _addLocalProductCommand = new Command(ExecuteAddLocalProduct, CanAddLocalProduct);
         _clearFormCommand = new Command(ExecuteClearForm);
         _selectProductCommand = new Command<Product>(ExecuteSelectProduct);
@@ -64,7 +64,7 @@ public class ProductViewModel : BaseViewModel
             if (_productId == value) return;
             _productId = value;
             OnPropertyChanged();
-            _loadSampleProductCommand.ChangeCanExecute();
+            _loadProductFromApiCommand.ChangeCanExecute();
         }
     }
 
@@ -175,7 +175,8 @@ public class ProductViewModel : BaseViewModel
         }
     }
 
-    public ICommand LoadSampleProductCommand => _loadSampleProductCommand;
+    public ICommand LoadProductFromApiCommand => _loadProductFromApiCommand;
+    public ICommand LoadProductsListCommand => _loadProductsListCommand;
     public ICommand AddLocalProductCommand => _addLocalProductCommand;
     public ICommand ClearFormCommand => _clearFormCommand;
     public ICommand SelectProductCommand => _selectProductCommand;
@@ -183,24 +184,90 @@ public class ProductViewModel : BaseViewModel
     public ICommand DeserializeProductCommand => _deserializeProductCommand;
     public ICommand LoadSampleJsonWithExtraFieldsCommand => _loadSampleJsonWithExtraFieldsCommand;
 
-    private bool CanLoadSampleProduct() => ProductId > 0 && !IsLoading;
+    private bool CanLoadProductFromApi() => ProductId > 0 && !IsLoading;
 
-    private void ExecuteLoadSampleProduct()
+    public async Task LoadProductFromApiAsync()
     {
+        if (!CanLoadProductFromApi()) return;
+
+        IsLoading = true;
+        RefreshCommands();
         ErrorMessage = string.Empty;
         StatusMessage = string.Empty;
 
-        var product = Products.FirstOrDefault(p => p.Id == ProductId);
-        if (product == null)
+        try
         {
-            ErrorMessage = $"לא נמצא מוצר מקומי עם מזהה {ProductId}.";
-            ResponseText = ErrorMessage;
-            return;
-        }
+            Product? product = await _productApiService.GetProductAsync(ProductId);
+            if (product == null)
+            {
+                ErrorMessage = $"השרת לא החזיר נתוני מוצר עבור מזהה {ProductId}.";
+                ResponseText = ErrorMessage;
+                return;
+            }
 
-        ApplyProductToDisplay(product);
-        StatusMessage = $"המוצר #{product.Id} נטען מהרשימה המקומית.";
-        ResponseText = $"מוצר מקומי: Id={product.Id}, ProductName={product.ProductName}, Price={product.Price}, Currency={product.Currency}";
+            ApplyProductToDisplay(product);
+            JsonText = JsonSerializer.Serialize(product, _jsonOptions);
+            StatusMessage = $"המוצר #{product.Id} נטען בהצלחה מהשרת (GET products/{ProductId}).";
+            ResponseText = $"GET products/{ProductId} -> {product.ProductName} ({PriceText})";
+        }
+        catch (HttpRequestException ex)
+        {
+            ErrorMessage = $"שגיאת תקשורת מול השרת: {ex.Message}";
+            ResponseText = ErrorMessage;
+        }
+        catch (JsonException ex)
+        {
+            ErrorMessage = $"שגיאה בפענוח ה-JSON מהשרת: {ex.Message}";
+            ResponseText = ErrorMessage;
+        }
+        finally
+        {
+            IsLoading = false;
+            RefreshCommands();
+        }
+    }
+
+    public async Task LoadProductsListAsync()
+    {
+        if (IsLoading) return;
+
+        IsLoading = true;
+        RefreshCommands();
+        ErrorMessage = string.Empty;
+        StatusMessage = string.Empty;
+
+        try
+        {
+            List<Product> list = await _productApiService.GetProductsAsync(10);
+            Products.Clear();
+            foreach (var item in list)
+            {
+                Products.Add(item);
+            }
+
+            if (Products.Count > 0)
+            {
+                ApplyProductToDisplay(Products[0]);
+            }
+
+            StatusMessage = $"נטענו {Products.Count} מוצרים מהשרת (GET products?length=10).";
+            ResponseText = $"GET products?length=10 -> התקבלו {Products.Count} מוצרים.";
+        }
+        catch (HttpRequestException ex)
+        {
+            ErrorMessage = $"שגיאת רשת בטעינת הרשימה: {ex.Message}";
+            ResponseText = ErrorMessage;
+        }
+        catch (JsonException ex)
+        {
+            ErrorMessage = $"שגיאת JSON בטעינת הרשימה: {ex.Message}";
+            ResponseText = ErrorMessage;
+        }
+        finally
+        {
+            IsLoading = false;
+            RefreshCommands();
+        }
     }
 
     private bool CanAddLocalProduct()
@@ -215,7 +282,6 @@ public class ProductViewModel : BaseViewModel
     private void ExecuteAddLocalProduct()
     {
         ErrorMessage = string.Empty;
-
         if (!decimal.TryParse(NewPriceText, NumberStyles.Number, CultureInfo.InvariantCulture, out var parsedPrice)
             || parsedPrice <= 0)
         {
@@ -235,7 +301,6 @@ public class ProductViewModel : BaseViewModel
         Products.Add(product);
         ApplyProductToDisplay(product);
         StatusMessage = $"המוצר '{product.ProductName}' נוסף לרשימה המקומית.";
-        ResponseText = $"נוצר מוצר מקומי #{product.Id}: {product.ProductName} ({PriceText})";
         ExecuteClearForm();
     }
 
@@ -251,7 +316,7 @@ public class ProductViewModel : BaseViewModel
         };
 
         JsonText = JsonSerializer.Serialize(currentProduct, _jsonOptions);
-        StatusMessage = "בוצעה סריאליזציה (Serialize) של אובייקט Product למחרוזת JSON (ללא בקשת רשת).";
+        StatusMessage = "בוצעה סריאליזציה (Serialize) למחרוזת JSON.";
         ResponseText = JsonText;
     }
 
@@ -267,19 +332,16 @@ public class ProductViewModel : BaseViewModel
             var product = JsonSerializer.Deserialize<Product>(JsonText, _jsonOptions);
             if (product == null)
             {
-                ErrorMessage = "תוצאת ה-Deserialize היא null — לא ניתן היה לבנות אובייקט Product.";
-                ResponseText = ErrorMessage;
+                ErrorMessage = "תוצאת ה-Deserialize היא null.";
                 return;
             }
 
             ApplyProductToDisplay(product);
-            StatusMessage = "בוצעה דה-סריאליזציה (Deserialize) בהצלחה! הנתונים הועתקו מה-JSON לאובייקט Product.";
-            ResponseText = $"אובייקט Product נבנה מ-JSON: Id={product.Id}, ProductName={product.ProductName}, Price={product.Price}, Currency={product.Currency}";
+            StatusMessage = "בוצעה דה-סריאליזציה (Deserialize) בהצלחה!";
         }
         catch (JsonException ex)
         {
-            ErrorMessage = $"שגיאת JSON (טקסט פגום או טיפוס לא תואם): {ex.Message}";
-            ResponseText = ErrorMessage;
+            ErrorMessage = $"שגיאת JSON: {ex.Message}";
         }
     }
 
@@ -297,7 +359,7 @@ public class ProductViewModel : BaseViewModel
           "currency": "USD"
         }
         """;
-        StatusMessage = "נטען JSON לדוגמה הכולל שדות נוספים (description, category, stock) שיושמטו ב-Deserialize.";
+        StatusMessage = "נטען JSON לדוגמה הכולל שדות נוספים.";
     }
 
     private void ExecuteSelectProduct(Product? product)
@@ -321,6 +383,15 @@ public class ProductViewModel : BaseViewModel
         ProductId = product.Id;
         ProductName = product.ProductName;
         Price = product.Price;
-        Currency = product.Currency;
+        Currency = string.IsNullOrWhiteSpace(product.Currency) ? "USD" : product.Currency;
+    }
+
+    private void RefreshCommands()
+    {
+        _loadProductFromApiCommand.ChangeCanExecute();
+        _loadProductsListCommand.ChangeCanExecute();
+        _addLocalProductCommand.ChangeCanExecute();
+        _serializeProductCommand.ChangeCanExecute();
+        _deserializeProductCommand.ChangeCanExecute();
     }
 }
