@@ -1,21 +1,19 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
-using System.Text.Json;
 using System.Windows.Input;
 using LearnWebAPI.Models;
+using LearnWebAPI.Services;
 
 namespace LearnWebAPI.ViewModels;
 
 /// <summary>
-/// שלב 2 (stage-02-json-serialization): מוסיף המרת Product ל-JSON ובחזרה (Serialize / Deserialize)
-/// באמצעות System.Text.Json ו-JsonSerializerDefaults.Web — עדיין ללא בקשות רשת וללא תיקיית Services.
+/// שלב 2 (stage-02-json-serialization): ViewModel נקי המפריד אחריות (Separation of Concerns).
+/// אין כאן JsonSerializer ואין HttpClient — כל פעולות ה-JSON והדמיית השירות מתבצעות ב-MockProductApiService
+/// המוזרק דרך הבנאי באמצעות Dependency Injection.
 /// </summary>
 public class ProductViewModel : BaseViewModel
 {
-    private readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults.Web)
-    {
-        WriteIndented = true
-    };
+    private readonly IProductApiService _productApiService;
 
     private int _productId = 1;
     private string _productName = "Wireless Bluetooth Headphones";
@@ -25,7 +23,7 @@ public class ProductViewModel : BaseViewModel
     private string _newPriceText = string.Empty;
     private string _newCurrency = "USD";
     private string _jsonText = string.Empty;
-    private string _responseText = "שלב 2: תרגול Serialize ו-Deserialize ל-JSON (ללא בקשות רשת עדיין).";
+    private string _responseText = "שלב 2: תרגול Serialize ו-Deserialize דרך MockProductApiService (ללא HttpClient).";
     private Product? _selectedProduct;
 
     private readonly Command _loadSampleProductCommand;
@@ -36,8 +34,9 @@ public class ProductViewModel : BaseViewModel
     private readonly Command _deserializeProductCommand;
     private readonly Command _loadSampleJsonWithExtraFieldsCommand;
 
-    public ProductViewModel()
+    public ProductViewModel(IProductApiService productApiService)
     {
+        _productApiService = productApiService;
         Products = new ObservableCollection<Product>
         {
             new Product { Id = 1, ProductName = "Wireless Bluetooth Headphones", Price = 129.99m, Currency = "USD" },
@@ -45,7 +44,7 @@ public class ProductViewModel : BaseViewModel
             new Product { Id = 3, ProductName = "Smart Fitness Watch", Price = 199.00m, Currency = "EUR" }
         };
 
-        _loadSampleProductCommand = new Command(ExecuteLoadSampleProduct, CanLoadSampleProduct);
+        _loadSampleProductCommand = new Command(async () => await LoadSimulatedProductAsync(), CanLoadSampleProduct);
         _addLocalProductCommand = new Command(ExecuteAddLocalProduct, CanAddLocalProduct);
         _clearFormCommand = new Command(ExecuteClearForm);
         _selectProductCommand = new Command<Product>(ExecuteSelectProduct);
@@ -185,22 +184,35 @@ public class ProductViewModel : BaseViewModel
 
     private bool CanLoadSampleProduct() => ProductId > 0 && !IsLoading;
 
-    private void ExecuteLoadSampleProduct()
+    public async Task LoadSimulatedProductAsync()
     {
+        if (!CanLoadSampleProduct()) return;
+
+        IsLoading = true;
+        RefreshCommands();
         ErrorMessage = string.Empty;
         StatusMessage = string.Empty;
 
-        var product = Products.FirstOrDefault(p => p.Id == ProductId);
-        if (product == null)
+        try
         {
-            ErrorMessage = $"לא נמצא מוצר מקומי עם מזהה {ProductId}.";
-            ResponseText = ErrorMessage;
-            return;
-        }
+            Product? product = await _productApiService.GetProductAsync(ProductId);
+            if (product == null)
+            {
+                ErrorMessage = $"לא נמצא מוצר מדומה עם מזהה {ProductId}.";
+                ResponseText = ErrorMessage;
+                return;
+            }
 
-        ApplyProductToDisplay(product);
-        StatusMessage = $"המוצר #{product.Id} נטען מהרשימה המקומית.";
-        ResponseText = $"מוצר מקומי: Id={product.Id}, ProductName={product.ProductName}, Price={product.Price}, Currency={product.Currency}";
+            ApplyProductToDisplay(product);
+            JsonText = _productApiService.SerializeProduct(product);
+            StatusMessage = $"המוצר #{product.Id} נטען דרך MockProductApiService (ללא HttpClient).";
+            ResponseText = JsonText;
+        }
+        finally
+        {
+            IsLoading = false;
+            RefreshCommands();
+        }
     }
 
     private bool CanAddLocalProduct()
@@ -235,7 +247,7 @@ public class ProductViewModel : BaseViewModel
         Products.Add(product);
         ApplyProductToDisplay(product);
         StatusMessage = $"המוצר '{product.ProductName}' נוסף לרשימה המקומית.";
-        ResponseText = $"נוצר מוצר מקומי #{product.Id}: {product.ProductName} ({PriceText})";
+        ResponseText = _productApiService.SerializeProduct(product);
         ExecuteClearForm();
     }
 
@@ -250,8 +262,8 @@ public class ProductViewModel : BaseViewModel
             Currency = Currency
         };
 
-        JsonText = JsonSerializer.Serialize(currentProduct, _jsonOptions);
-        StatusMessage = "בוצעה סריאליזציה (Serialize) של אובייקט Product למחרוזת JSON (ללא בקשת רשת).";
+        JsonText = _productApiService.SerializeProduct(currentProduct);
+        StatusMessage = "ה-MockProductApiService ביצע Serialize של Product למחרוזת JSON (ללא בקשת רשת).";
         ResponseText = JsonText;
     }
 
@@ -264,7 +276,7 @@ public class ProductViewModel : BaseViewModel
 
         try
         {
-            var product = JsonSerializer.Deserialize<Product>(JsonText, _jsonOptions);
+            Product? product = _productApiService.DeserializeProduct(JsonText);
             if (product == null)
             {
                 ErrorMessage = "תוצאת ה-Deserialize היא null — לא ניתן היה לבנות אובייקט Product.";
@@ -273,10 +285,10 @@ public class ProductViewModel : BaseViewModel
             }
 
             ApplyProductToDisplay(product);
-            StatusMessage = "בוצעה דה-סריאליזציה (Deserialize) בהצלחה! הנתונים הועתקו מה-JSON לאובייקט Product.";
+            StatusMessage = "ה-MockProductApiService ביצע Deserialize בהצלחה והחזיר אובייקט Product ל-ViewModel.";
             ResponseText = $"אובייקט Product נבנה מ-JSON: Id={product.Id}, ProductName={product.ProductName}, Price={product.Price}, Currency={product.Currency}";
         }
-        catch (JsonException ex)
+        catch (Exception ex)
         {
             ErrorMessage = $"שגיאת JSON (טקסט פגום או טיפוס לא תואם): {ex.Message}";
             ResponseText = ErrorMessage;
@@ -286,18 +298,8 @@ public class ProductViewModel : BaseViewModel
     private void ExecuteLoadSampleJsonWithExtraFields()
     {
         ErrorMessage = string.Empty;
-        JsonText = """
-        {
-          "id": 1,
-          "productName": "Wireless Bluetooth Headphones",
-          "description": "Over-ear headphones with noise cancellation.",
-          "category": "Electronics",
-          "price": 129.99,
-          "stock": 120,
-          "currency": "USD"
-        }
-        """;
-        StatusMessage = "נטען JSON לדוגמה הכולל שדות נוספים (description, category, stock) שיושמטו ב-Deserialize.";
+        JsonText = _productApiService.GetSampleJsonWithExtraFields();
+        StatusMessage = "נטען JSON מדומה מה-MockProductApiService (כולל שדות נוספים שיושמטו ב-Deserialize).";
     }
 
     private void ExecuteSelectProduct(Product? product)
@@ -322,5 +324,13 @@ public class ProductViewModel : BaseViewModel
         ProductName = product.ProductName;
         Price = product.Price;
         Currency = product.Currency;
+    }
+
+    private void RefreshCommands()
+    {
+        _loadSampleProductCommand.ChangeCanExecute();
+        _addLocalProductCommand.ChangeCanExecute();
+        _serializeProductCommand.ChangeCanExecute();
+        _deserializeProductCommand.ChangeCanExecute();
     }
 }

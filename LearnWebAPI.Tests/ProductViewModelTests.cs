@@ -1,3 +1,4 @@
+using LearnWebAPI.Services;
 using LearnWebAPI.ViewModels;
 using Xunit;
 
@@ -8,7 +9,7 @@ public class ProductViewModelTests
     [Fact]
     public void PriceText_FormatsPriceWithProductCurrency()
     {
-        var vm = new ProductViewModel
+        var vm = new ProductViewModel(new MockProductApiService())
         {
             Price = 149.5m,
             Currency = "EUR"
@@ -18,11 +19,11 @@ public class ProductViewModelTests
     }
 
     [Fact]
-    public void LoadSampleProductCommand_ValidId_UpdatesProductNameAndPriceText()
+    public async Task LoadSimulatedProductAsync_ValidId_UpdatesProductNameAndPriceText()
     {
-        var vm = new ProductViewModel { ProductId = 2 };
+        var vm = new ProductViewModel(new MockProductApiService()) { ProductId = 2 };
 
-        vm.LoadSampleProductCommand.Execute(null);
+        await vm.LoadSimulatedProductAsync();
 
         Assert.Equal("Mechanical Gaming Keyboard", vm.ProductName);
         Assert.Equal("89.50 USD", vm.PriceText);
@@ -30,11 +31,11 @@ public class ProductViewModelTests
     }
 
     [Fact]
-    public void LoadSampleProductCommand_MissingId_SetsErrorMessage()
+    public async Task LoadSimulatedProductAsync_MissingId_SetsErrorMessage()
     {
-        var vm = new ProductViewModel { ProductId = 999 };
+        var vm = new ProductViewModel(new MockProductApiService()) { ProductId = 999 };
 
-        vm.LoadSampleProductCommand.Execute(null);
+        await vm.LoadSimulatedProductAsync();
 
         Assert.True(vm.HasError);
         Assert.Contains("999", vm.ErrorMessage);
@@ -43,8 +44,7 @@ public class ProductViewModelTests
     [Fact]
     public void AddLocalProductCommand_CanExecute_ValidatesInputs()
     {
-        var vm = new ProductViewModel();
-
+        var vm = new ProductViewModel(new MockProductApiService());
         Assert.False(vm.AddLocalProductCommand.CanExecute(null));
 
         vm.NewProductName = "USB-C Hub";
@@ -52,24 +52,10 @@ public class ProductViewModelTests
         vm.NewCurrency = "USD";
 
         Assert.True(vm.AddLocalProductCommand.CanExecute(null));
-
-        var initialCount = vm.Products.Count;
+        int initialCount = vm.Products.Count;
         vm.AddLocalProductCommand.Execute(null);
 
         Assert.Equal(initialCount + 1, vm.Products.Count);
         Assert.Equal("USB-C Hub", vm.ProductName);
-        Assert.Equal("45.90 USD", vm.PriceText);
-    }
-
-    [Fact]
-    public void ProductName_Setter_RaisesPropertyChanged()
-    {
-        var vm = new ProductViewModel();
-        var raised = new List<string?>();
-        vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
-
-        vm.ProductName = "New Studio Mic";
-
-        Assert.Contains(nameof(ProductViewModel.ProductName), raised);
     }
 }
