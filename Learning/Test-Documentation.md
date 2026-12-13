@@ -41,3 +41,14 @@
 | `ProductViewModelTests.cs` | `ProductViewModel` | `CreateProductAsync_ValidInput_UpdatesResponseTextAndDisplay` | אימות עדכון `ResponseText` ותצוגת המוצר לאחר `POST` |
 | `ProductViewModelTests.cs` | `ProductViewModel` | `CreateProductAsync_Http500_SetsClearErrorAndResetsIsLoading` | הצגת הודעת שגיאה 500 ואיפוס `IsLoading` בכישלון |
 | `ProductViewModelTests.cs` | `ProductViewModel` | `CreateProductCommand_InvalidInput_CannotExecute` | וידוא ש־`CanExecute` חוסם מחיר שלילי או שם ריק |
+
+## שלב 5 (`stage-05-http-put-delete` — בקשות PUT ו-DELETE ואישור מחיקה)
+
+| קובץ בדיקה | רכיב נבדק | תרחיש בדיקה | מטרת הבדיקה |
+| :--- | :--- | :--- | :--- |
+| `ProductApiServiceTests.cs` | `ProductApiService` | `UpdateProductAsync_SendsPutWithIdInUrlAndFullProductBody` | אימות שליחת `PUT products/1` עם אובייקט מלא ב־JSON |
+| `ProductApiServiceTests.cs` | `ProductApiService` | `DeleteProductAsync_SendsDeleteWithoutBodyAndReturnsSuccessMessage` | אימות `DELETE products/1` ללא גוף בקשה וקבלת `Deleted Successfully` |
+| `ProductViewModelTests.cs` | `ProductViewModel` | `UpdateProductAsync_Success_UpdatesDisplayAndMatchingListItem` | עדכון המסך והרשימה לאחר הצלחת `PUT` |
+| `ProductViewModelTests.cs` | `ProductViewModel` | `DeleteProductAsync_WhenUserCancels_DoesNotCallApiOrModifyList` | וידוא שביטול בדיאלוג אינו שולח בקשת רשת |
+| `ProductViewModelTests.cs` | `ProductViewModel` | `DeleteProductAsync_WhenConfirmedAndSucceeds_RemovesItemFromList` | הסרת הפריט מהרשימה לאחר אישור והצלחת השרת |
+| `ProductViewModelTests.cs` | `ProductViewModel` | `DeleteProductAsync_WhenServerReturns404_KeepsListUnchangedAndSetsError` | השארת הרשימה ללא שינוי והצגת שגיאה בקוד `404` |

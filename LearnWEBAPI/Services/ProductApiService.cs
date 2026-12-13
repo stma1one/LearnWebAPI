@@ -6,7 +6,7 @@ using LearnWebAPI.Models;
 namespace LearnWebAPI.Services;
 
 /// <summary>
-/// שירות התקשורת מול JSONMockAPI (שלב 4: GET ו-POST עם StringContent ו-ProductResponse).
+/// שירות התקשורת המלא מול JSONMockAPI (GET, POST, PUT, DELETE).
 /// </summary>
 public class ProductApiService : IProductApiService
 {
@@ -49,23 +49,37 @@ public class ProductApiService : IProductApiService
         return JsonSerializer.Deserialize<List<Product>>(json, _jsonOptions) ?? new List<Product>();
     }
 
-    /// <summary>
-    /// שולח מוצר חדש באמצעות HTTP POST לנתיב products.
-    /// מחזיר את גוף התשובה כמחרוזת JSON כדי שניתן יהיה לבחון אותו ב-ResponseText
-    /// ולהמיר אותו למחלקת ProductResponse.
-    /// </summary>
     public async Task<string> CreateProductAsync(Product product)
     {
-        // שלב 1: המרת האובייקט לטקסט JSON (Serialize)
         string json = JsonSerializer.Serialize(product, _jsonOptions);
-
-        // שלב 2: הכנת גוף הבקשה עם קידוד UTF-8 וסוג תוכן application/json
         using var content = new StringContent(json, Encoding.UTF8, "application/json");
 
-        // שלב 3: שליחת בקשת POST אסינכרונית לשרת
         HttpResponseMessage response = await _httpClient.PostAsync("products", content);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadAsStringAsync();
+    }
 
-        // שלב 4: אימות הצלחה וקריאת גוף התשובה
+    /// <summary>
+    /// מעדכן מוצר קיים באמצעות HTTP PUT לנתיב products/{id}.
+    /// הכתובת אומרת איזה מוצר, והגוף (JSON מלא של המוצר) אומר מה הוא צריך להיות.
+    /// </summary>
+    public async Task<string> UpdateProductAsync(int id, Product product)
+    {
+        string json = JsonSerializer.Serialize(product, _jsonOptions);
+        using var content = new StringContent(json, Encoding.UTF8, "application/json");
+
+        HttpResponseMessage response = await _httpClient.PutAsync($"products/{id}", content);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadAsStringAsync();
+    }
+
+    /// <summary>
+    /// מוחק מוצר באמצעות HTTP DELETE לנתיב products/{id}.
+    /// אין צורך בגוף בקשה ולכן אין כאן Serialize.
+    /// </summary>
+    public async Task<string> DeleteProductAsync(int id)
+    {
+        HttpResponseMessage response = await _httpClient.DeleteAsync($"products/{id}");
         response.EnsureSuccessStatusCode();
         return await response.Content.ReadAsStringAsync();
     }

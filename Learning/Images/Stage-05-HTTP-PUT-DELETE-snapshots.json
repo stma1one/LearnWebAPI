@@ -1,0 +1,23 @@
+{
+  "screen": "Stage-05-HTTP-PUT-DELETE",
+  "mockup": "C:\\Users\\Owner\\source\\repos\\LearnWEBAPI\\Learning\\Mockups\\Stage-05-HTTP-PUT-DELETE.html",
+  "overview": "C:\\Users\\Owner\\source\\repos\\LearnWEBAPI\\Learning\\Images\\Stage-05-HTTP-PUT-DELETE-overview.png",
+  "blocks": [
+    {
+      "name": "header",
+      "path": "C:\\Users\\Owner\\source\\repos\\LearnWEBAPI\\Learning\\Images\\Stage-05-HTTP-PUT-DELETE-block1-header.png"
+    },
+    {
+      "name": "crud-actions",
+      "path": "C:\\Users\\Owner\\source\\repos\\LearnWEBAPI\\Learning\\Images\\Stage-05-HTTP-PUT-DELETE-block2-crud-actions.png"
+    },
+    {
+      "name": "delete-response",
+      "path": "C:\\Users\\Owner\\source\\repos\\LearnWEBAPI\\Learning\\Images\\Stage-05-HTTP-PUT-DELETE-block3-delete-response.png"
+    }
+  ],
+  "viewport": {
+    "width": 480,
+    "height": 950
+  }
+}

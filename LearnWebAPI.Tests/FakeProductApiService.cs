@@ -4,6 +4,18 @@ using LearnWebAPI.Services;
 
 namespace LearnWebAPI.Tests;
 
+internal sealed class FakeDialogService : IDialogService
+{
+    public bool ConfirmResult { get; set; } = true;
+    public int ConfirmCallCount { get; private set; }
+
+    public Task<bool> ConfirmAsync(string title, string message, string accept, string cancel)
+    {
+        ConfirmCallCount++;
+        return Task.FromResult(ConfirmResult);
+    }
+}
+
 internal sealed class FakeProductApiService : IProductApiService
 {
     private readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults.Web);
@@ -25,7 +37,14 @@ internal sealed class FakeProductApiService : IProductApiService
     public string CreateResponseJson { get; set; } =
         "{\"id\":101,\"productName\":\"Smart Watch\",\"price\":299.90,\"currency\":\"USD\"}";
 
+    public string UpdateResponseJson { get; set; } =
+        "{\"id\":1,\"productName\":\"Updated Headphones\",\"price\":149.99,\"currency\":\"USD\"}";
+
+    public string DeleteResponseJson { get; set; } =
+        "{\"message\":\"Deleted Successfully\"}";
+
     public Exception? ExceptionToThrow { get; set; }
+    public int DeleteCallCount { get; private set; }
 
     public Task<Product?> GetProductAsync(int id)
     {
@@ -43,6 +62,19 @@ internal sealed class FakeProductApiService : IProductApiService
     {
         if (ExceptionToThrow != null) throw ExceptionToThrow;
         return Task.FromResult(CreateResponseJson);
+    }
+
+    public Task<string> UpdateProductAsync(int id, Product product)
+    {
+        if (ExceptionToThrow != null) throw ExceptionToThrow;
+        return Task.FromResult(UpdateResponseJson);
+    }
+
+    public Task<string> DeleteProductAsync(int id)
+    {
+        DeleteCallCount++;
+        if (ExceptionToThrow != null) throw ExceptionToThrow;
+        return Task.FromResult(DeleteResponseJson);
     }
 
     public ProductResponse? ParseProductResponse(string responseJson)

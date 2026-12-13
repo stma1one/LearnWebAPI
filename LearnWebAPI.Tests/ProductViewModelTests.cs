@@ -9,7 +9,7 @@ public class ProductViewModelTests
     [Fact]
     public void PriceText_FormatsPriceWithProductCurrency()
     {
-        var vm = new ProductViewModel(new FakeProductApiService())
+        var vm = new ProductViewModel(new FakeProductApiService(), new FakeDialogService())
         {
             Price = 149.5m,
             Currency = "EUR"
@@ -19,68 +19,71 @@ public class ProductViewModelTests
     }
 
     [Fact]
-    public async Task LoadProductFromApiAsync_Success_UpdatesDisplayAndResetsIsLoading()
+    public async Task UpdateProductAsync_Success_UpdatesDisplayAndMatchingListItem()
     {
-        var vm = new ProductViewModel(new FakeProductApiService()) { ProductId = 1 };
+        var vm = new ProductViewModel(new FakeProductApiService(), new FakeDialogService());
+        await vm.LoadProductsListAsync();
 
-        await vm.LoadProductFromApiAsync();
+        vm.ProductId = 1;
+        vm.NewProductName = "Updated Headphones";
+        vm.NewPriceText = "149.99";
+        vm.NewCurrency = "USD";
+
+        await vm.UpdateProductAsync();
 
         Assert.False(vm.IsLoading);
         Assert.False(vm.HasError);
-        Assert.Equal("Wireless Bluetooth Headphones", vm.ProductName);
-        Assert.Equal("129.99 USD", vm.PriceText);
+        Assert.Equal("Updated Headphones", vm.ProductName);
+        Assert.Equal("149.99 USD", vm.PriceText);
+        Assert.Equal("Updated Headphones", vm.Products[0].ProductName);
     }
 
     [Fact]
-    public async Task CreateProductAsync_ValidInput_UpdatesResponseTextAndDisplay()
+    public async Task DeleteProductAsync_WhenUserCancels_DoesNotCallApiOrModifyList()
     {
-        var vm = new ProductViewModel(new FakeProductApiService())
-        {
-            NewProductName = "Smart Watch",
-            NewPriceText = "299.90",
-            NewCurrency = "USD"
-        };
+        var api = new FakeProductApiService();
+        var dialog = new FakeDialogService { ConfirmResult = false };
+        var vm = new ProductViewModel(api, dialog);
+        await vm.LoadProductsListAsync();
+        int initialCount = vm.Products.Count;
 
-        Assert.True(vm.CreateProductCommand.CanExecute(null));
-        await vm.CreateProductAsync();
+        await vm.DeleteProductAsync(vm.Products[0]);
 
-        Assert.False(vm.IsLoading);
-        Assert.False(vm.HasError);
-        Assert.Contains("Smart Watch", vm.ResponseText);
-        Assert.Equal("Smart Watch", vm.ProductName);
-        Assert.Equal("299.90 USD", vm.PriceText);
+        Assert.Equal(1, dialog.ConfirmCallCount);
+        Assert.Equal(0, api.DeleteCallCount);
+        Assert.Equal(initialCount, vm.Products.Count);
     }
 
     [Fact]
-    public async Task CreateProductAsync_Http500_SetsClearErrorAndResetsIsLoading()
+    public async Task DeleteProductAsync_WhenConfirmedAndSucceeds_RemovesItemFromList()
     {
-        var fake = new FakeProductApiService
-        {
-            ExceptionToThrow = new HttpRequestException("Server error", null, HttpStatusCode.InternalServerError)
-        };
-        var vm = new ProductViewModel(fake)
-        {
-            NewProductName = "Smart Watch",
-            NewPriceText = "299.90",
-            NewCurrency = "USD"
-        };
+        var api = new FakeProductApiService();
+        var dialog = new FakeDialogService { ConfirmResult = true };
+        var vm = new ProductViewModel(api, dialog);
+        await vm.LoadProductsListAsync();
 
-        await vm.CreateProductAsync();
+        await vm.DeleteProductAsync(vm.Products[0]);
+
+        Assert.Equal(1, api.DeleteCallCount);
+        Assert.Single(vm.Products);
+        Assert.Contains("Deleted Successfully", vm.ResponseText);
+    }
+
+    [Fact]
+    public async Task DeleteProductAsync_WhenServerReturns404_KeepsListUnchangedAndSetsError()
+    {
+        var api = new FakeProductApiService();
+        var dialog = new FakeDialogService { ConfirmResult = true };
+        var vm = new ProductViewModel(api, dialog);
+        await vm.LoadProductsListAsync();
+        int initialCount = vm.Products.Count;
+
+        api.ExceptionToThrow = new HttpRequestException("Not Found", null, HttpStatusCode.NotFound);
+        await vm.DeleteProductAsync(vm.Products[0]);
 
         Assert.False(vm.IsLoading);
         Assert.True(vm.HasError);
-        Assert.Contains("500", vm.ErrorMessage);
-    }
-
-    [Fact]
-    public void CreateProductCommand_InvalidInput_CannotExecute()
-    {
-        var vm = new ProductViewModel(new FakeProductApiService());
-
-        Assert.False(vm.CreateProductCommand.CanExecute(null));
-
-        vm.NewProductName = "Smart Watch";
-        vm.NewPriceText = "-5";
-        Assert.False(vm.CreateProductCommand.CanExecute(null));
+        Assert.Contains("404", vm.ErrorMessage);
+        Assert.Equal(initialCount, vm.Products.Count);
     }
 }

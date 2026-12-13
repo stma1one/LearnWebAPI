@@ -8,12 +8,13 @@ using LearnWebAPI.Services;
 namespace LearnWebAPI.ViewModels;
 
 /// <summary>
-/// שלב 4 (stage-04-http-post): מוסיף שליחת מוצר חדש לשרת באמצעות HTTP POST,
-/// הצגת טקסט התשובה הגולמי ב-ResponseText ופענוח למחלקת ProductResponse.
+/// שלב 5 (stage-05-http-put-delete): מוסיף עדכון מוצר (HTTP PUT) ומחיקת מוצר (HTTP DELETE)
+/// כולל אישור משתמש לפני מחיקה ועדכון הרשימה והמסך רק לאחר הצלחת הבקשה בשרת.
 /// </summary>
 public class ProductViewModel : BaseViewModel
 {
     private readonly IProductApiService _productApiService;
+    private readonly IDialogService _dialogService;
     private readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults.Web)
     {
         WriteIndented = true
@@ -27,25 +28,30 @@ public class ProductViewModel : BaseViewModel
     private string _newPriceText = string.Empty;
     private string _newCurrency = "USD";
     private string _jsonText = string.Empty;
-    private string _responseText = "שלב 4: מוכן לשליחת בקשות GET ו-POST מול https://fake.jsonmockapi.com";
+    private string _responseText = "שלב 5: CRUD מלא מול https://fake.jsonmockapi.com (GET, POST, PUT, DELETE)";
     private Product? _selectedProduct;
 
     private readonly Command _loadProductFromApiCommand;
     private readonly Command _loadProductsListCommand;
     private readonly Command _createProductCommand;
+    private readonly Command _updateProductCommand;
+    private readonly Command<Product?> _deleteProductCommand;
     private readonly Command _clearFormCommand;
     private readonly Command<Product> _selectProductCommand;
     private readonly Command _serializeProductCommand;
     private readonly Command _deserializeProductCommand;
 
-    public ProductViewModel(IProductApiService productApiService)
+    public ProductViewModel(IProductApiService productApiService, IDialogService dialogService)
     {
         _productApiService = productApiService;
+        _dialogService = dialogService;
         Products = new ObservableCollection<Product>();
 
         _loadProductFromApiCommand = new Command(async () => await LoadProductFromApiAsync(), CanLoadProductFromApi);
         _loadProductsListCommand = new Command(async () => await LoadProductsListAsync(), () => !IsLoading);
-        _createProductCommand = new Command(async () => await CreateProductAsync(), CanCreateProduct);
+        _createProductCommand = new Command(async () => await CreateProductAsync(), CanCreateOrUpdateProduct);
+        _updateProductCommand = new Command(async () => await UpdateProductAsync(), CanUpdateProduct);
+        _deleteProductCommand = new Command<Product?>(async p => await DeleteProductAsync(p), CanDeleteProduct);
         _clearFormCommand = new Command(ExecuteClearForm);
         _selectProductCommand = new Command<Product>(ExecuteSelectProduct);
         _serializeProductCommand = new Command(ExecuteSerializeProduct, () => !IsLoading);
@@ -62,7 +68,7 @@ public class ProductViewModel : BaseViewModel
             if (_productId == value) return;
             _productId = value;
             OnPropertyChanged();
-            _loadProductFromApiCommand.ChangeCanExecute();
+            RefreshCommands();
         }
     }
 
@@ -111,7 +117,7 @@ public class ProductViewModel : BaseViewModel
             if (_newProductName == value) return;
             _newProductName = value;
             OnPropertyChanged();
-            _createProductCommand.ChangeCanExecute();
+            RefreshCommands();
         }
     }
 
@@ -123,7 +129,7 @@ public class ProductViewModel : BaseViewModel
             if (_newPriceText == value) return;
             _newPriceText = value;
             OnPropertyChanged();
-            _createProductCommand.ChangeCanExecute();
+            RefreshCommands();
         }
     }
 
@@ -135,7 +141,7 @@ public class ProductViewModel : BaseViewModel
             if (_newCurrency == value) return;
             _newCurrency = value;
             OnPropertyChanged();
-            _createProductCommand.ChangeCanExecute();
+            RefreshCommands();
         }
     }
 
@@ -176,6 +182,8 @@ public class ProductViewModel : BaseViewModel
     public ICommand LoadProductFromApiCommand => _loadProductFromApiCommand;
     public ICommand LoadProductsListCommand => _loadProductsListCommand;
     public ICommand CreateProductCommand => _createProductCommand;
+    public ICommand UpdateProductCommand => _updateProductCommand;
+    public ICommand DeleteProductCommand => _deleteProductCommand;
     public ICommand ClearFormCommand => _clearFormCommand;
     public ICommand SelectProductCommand => _selectProductCommand;
     public ICommand SerializeProductCommand => _serializeProductCommand;
@@ -203,6 +211,7 @@ public class ProductViewModel : BaseViewModel
             }
 
             ApplyProductToDisplay(product);
+            PopulateFormFromProduct(product);
             JsonText = JsonSerializer.Serialize(product, _jsonOptions);
             StatusMessage = $"המוצר #{product.Id} נטען בהצלחה מהשרת (GET products/{ProductId}).";
             ResponseText = JsonText;
@@ -245,6 +254,7 @@ public class ProductViewModel : BaseViewModel
             if (Products.Count > 0)
             {
                 ApplyProductToDisplay(Products[0]);
+                PopulateFormFromProduct(Products[0]);
             }
 
             StatusMessage = $"נטענו {Products.Count} מוצרים מהשרת (GET products?length=10).";
@@ -267,7 +277,7 @@ public class ProductViewModel : BaseViewModel
         }
     }
 
-    private bool CanCreateProduct()
+    private bool CanCreateOrUpdateProduct()
     {
         if (IsLoading) return false;
         if (string.IsNullOrWhiteSpace(NewProductName)) return false;
@@ -276,20 +286,14 @@ public class ProductViewModel : BaseViewModel
                && parsedPrice > 0;
     }
 
-    /// <summary>
-    /// שולח מוצר חדש לשרת (POST products).
-    /// הערה: JSONMockAPI מדמה יצירה ואינו שומר את המוצר באופן קבוע בשרת.
-    /// </summary>
+    private bool CanUpdateProduct() => ProductId > 0 && CanCreateOrUpdateProduct();
+
+    private bool CanDeleteProduct(Product? product) => !IsLoading && (product != null || ProductId > 0);
+
     public async Task CreateProductAsync()
     {
-        if (!CanCreateProduct()) return;
-
-        if (!decimal.TryParse(NewPriceText, NumberStyles.Number, CultureInfo.InvariantCulture, out var parsedPrice)
-            || parsedPrice <= 0)
-        {
-            ErrorMessage = "יש להזין מחיר חיובי תקין.";
-            return;
-        }
+        if (!CanCreateOrUpdateProduct()) return;
+        if (!TryParseFormPrice(out var parsedPrice)) return;
 
         IsLoading = true;
         RefreshCommands();
@@ -327,7 +331,7 @@ public class ProductViewModel : BaseViewModel
         }
         catch (JsonException ex)
         {
-            ErrorMessage = $"התקבלה תשובה מהשרת אך פענוח ProductResponse נכשל: {ex.Message}";
+            ErrorMessage = $"פענוח ProductResponse נכשל: {ex.Message}";
             ResponseText = ErrorMessage;
         }
         finally
@@ -335,6 +339,134 @@ public class ProductViewModel : BaseViewModel
             IsLoading = false;
             RefreshCommands();
         }
+    }
+
+    /// <summary>
+    /// מעדכן מוצר קיים באמצעות HTTP PUT.
+    /// הנתונים במסך וברשימה מתעדכנים רק לאחר שהשרת החזיר הצלחה!
+    /// </summary>
+    public async Task UpdateProductAsync()
+    {
+        if (!CanUpdateProduct()) return;
+        if (!TryParseFormPrice(out var parsedPrice)) return;
+
+        IsLoading = true;
+        RefreshCommands();
+        ErrorMessage = string.Empty;
+        StatusMessage = string.Empty;
+
+        try
+        {
+            var updatedProduct = new Product
+            {
+                Id = ProductId,
+                ProductName = NewProductName.Trim(),
+                Price = parsedPrice,
+                Currency = NewCurrency.Trim().ToUpperInvariant()
+            };
+
+            string rawResponse = await _productApiService.UpdateProductAsync(ProductId, updatedProduct);
+            ResponseText = rawResponse;
+
+            ProductResponse? parsedResponse = _productApiService.ParseProductResponse(rawResponse);
+            var finalProduct = new Product
+            {
+                Id = ProductId,
+                ProductName = parsedResponse?.ProductName ?? updatedProduct.ProductName,
+                Price = parsedResponse != null && parsedResponse.Price > 0 ? parsedResponse.Price : updatedProduct.Price,
+                Currency = !string.IsNullOrWhiteSpace(parsedResponse?.Currency) ? parsedResponse.Currency : updatedProduct.Currency
+            };
+
+            // מציגים את הנתונים החדשים ומעדכנים את הרשימה רק לאחר הצלחת השרת
+            ApplyProductToDisplay(finalProduct);
+            int index = Products.ToList().FindIndex(p => p.Id == finalProduct.Id);
+            if (index >= 0)
+            {
+                Products[index] = finalProduct;
+            }
+
+            StatusMessage = $"בקשת PUT products/{ProductId} הצליחה והמסך עודכן (שירות התרגול מדמה עדכון).";
+        }
+        catch (HttpRequestException ex)
+        {
+            ErrorMessage = FormatHttpError(ex);
+            ResponseText = ErrorMessage;
+        }
+        catch (JsonException ex)
+        {
+            ErrorMessage = $"פענוח תשובת ה-PUT נכשל: {ex.Message}";
+            ResponseText = ErrorMessage;
+        }
+        finally
+        {
+            IsLoading = false;
+            RefreshCommands();
+        }
+    }
+
+    /// <summary>
+    /// מוחק מוצר באמצעות HTTP DELETE לאחר אישור מפורש מהמשתמש.
+    /// אם הבקשה נכשלת — הרשימה נשארת כפי שהיא!
+    /// </summary>
+    public async Task DeleteProductAsync(Product? target = null)
+    {
+        int idToDelete = target?.Id ?? ProductId;
+        string nameToDelete = target?.ProductName ?? ProductName;
+        if (idToDelete <= 0 || IsLoading) return;
+
+        bool confirmed = await _dialogService.ConfirmAsync(
+            "אישור מחיקה",
+            $"האם למחוק את המוצר #{idToDelete} ({nameToDelete})?",
+            "מחק",
+            "ביטול");
+
+        if (!confirmed)
+        {
+            StatusMessage = "המחיקה בוטלה על ידי המשתמש.";
+            return;
+        }
+
+        IsLoading = true;
+        RefreshCommands();
+        ErrorMessage = string.Empty;
+        StatusMessage = string.Empty;
+
+        try
+        {
+            string rawResponse = await _productApiService.DeleteProductAsync(idToDelete);
+            ResponseText = rawResponse;
+
+            // מסירים מהרשימה רק אחרי שהשרת החזיר הצלחה
+            var existing = Products.FirstOrDefault(p => p.Id == idToDelete);
+            if (existing != null)
+            {
+                Products.Remove(existing);
+            }
+
+            StatusMessage = $"המוצר #{idToDelete} נמחק בהצלחה (DELETE products/{idToDelete}).";
+        }
+        catch (HttpRequestException ex)
+        {
+            ErrorMessage = FormatHttpError(ex);
+            ResponseText = ErrorMessage;
+        }
+        finally
+        {
+            IsLoading = false;
+            RefreshCommands();
+        }
+    }
+
+    private bool TryParseFormPrice(out decimal parsedPrice)
+    {
+        if (decimal.TryParse(NewPriceText, NumberStyles.Number, CultureInfo.InvariantCulture, out parsedPrice)
+            && parsedPrice > 0)
+        {
+            return true;
+        }
+
+        ErrorMessage = "יש להזין מחיר חיובי תקין.";
+        return false;
     }
 
     private void ExecuteSerializeProduct()
@@ -383,7 +515,8 @@ public class ProductViewModel : BaseViewModel
         if (product == null) return;
         ErrorMessage = string.Empty;
         ApplyProductToDisplay(product);
-        StatusMessage = $"נבחר מוצר #{product.Id} מהרשימה.";
+        PopulateFormFromProduct(product);
+        StatusMessage = $"נבחר מוצר #{product.Id} לעריכה או מחיקה.";
     }
 
     private void ExecuteClearForm()
@@ -391,6 +524,13 @@ public class ProductViewModel : BaseViewModel
         NewProductName = string.Empty;
         NewPriceText = string.Empty;
         NewCurrency = "USD";
+    }
+
+    private void PopulateFormFromProduct(Product product)
+    {
+        NewProductName = product.ProductName;
+        NewPriceText = product.Price.ToString("0.00", CultureInfo.InvariantCulture);
+        NewCurrency = string.IsNullOrWhiteSpace(product.Currency) ? "USD" : product.Currency;
     }
 
     private void ApplyProductToDisplay(Product product)
@@ -424,6 +564,8 @@ public class ProductViewModel : BaseViewModel
         _loadProductFromApiCommand.ChangeCanExecute();
         _loadProductsListCommand.ChangeCanExecute();
         _createProductCommand.ChangeCanExecute();
+        _updateProductCommand.ChangeCanExecute();
+        _deleteProductCommand.ChangeCanExecute();
         _serializeProductCommand.ChangeCanExecute();
         _deserializeProductCommand.ChangeCanExecute();
     }

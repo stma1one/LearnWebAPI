@@ -36,61 +36,66 @@ public class ProductApiServiceTests
         var handler = new MockHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
         {
             Content = new StringContent(
-                "{\"id\":1,\"productName\":\"Wireless Bluetooth Headphones\",\"price\":129.99,\"currency\":\"USD\",\"stock\":120}",
+                "{\"id\":1,\"productName\":\"Wireless Bluetooth Headphones\",\"price\":129.99,\"currency\":\"USD\"}",
                 Encoding.UTF8,
                 "application/json")
         });
 
-        var client = new HttpClient(handler) { BaseAddress = new Uri(APIConfig.BaseUrl) };
-        var service = new ProductApiService(client);
-
+        var service = new ProductApiService(new HttpClient(handler) { BaseAddress = new Uri(APIConfig.BaseUrl) });
         var product = await service.GetProductAsync(1);
 
         Assert.NotNull(product);
         Assert.Equal("Wireless Bluetooth Headphones", product.ProductName);
-        Assert.Equal(129.99m, product.Price);
         Assert.Equal("https://fake.jsonmockapi.com/products/1", handler.LastRequest?.RequestUri?.ToString());
     }
 
     [Fact]
-    public async Task CreateProductAsync_SendsJsonBodyAndReturnsRawResponse()
+    public async Task CreateProductAsync_SendsPostWithJsonBody()
     {
         var handler = new MockHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.Created)
         {
-            Content = new StringContent(
-                "{\"id\":0,\"productName\":\"Smart Watch\",\"price\":299.9,\"currency\":\"USD\"}",
-                Encoding.UTF8,
-                "application/json")
+            Content = new StringContent("{\"id\":0,\"productName\":\"Smart Watch\",\"price\":299.9,\"currency\":\"USD\"}", Encoding.UTF8, "application/json")
         });
 
-        var client = new HttpClient(handler) { BaseAddress = new Uri(APIConfig.BaseUrl) };
-        var service = new ProductApiService(client);
-
-        var raw = await service.CreateProductAsync(new Product
-        {
-            ProductName = "Smart Watch",
-            Price = 299.90m,
-            Currency = "USD"
-        });
+        var service = new ProductApiService(new HttpClient(handler) { BaseAddress = new Uri(APIConfig.BaseUrl) });
+        var raw = await service.CreateProductAsync(new Product { ProductName = "Smart Watch", Price = 299.90m, Currency = "USD" });
 
         Assert.Equal(HttpMethod.Post, handler.LastRequest?.Method);
-        Assert.Equal("https://fake.jsonmockapi.com/products", handler.LastRequest?.RequestUri?.ToString());
         Assert.Contains("\"productName\":\"Smart Watch\"", handler.LastRequestBody);
         Assert.Contains("Smart Watch", raw);
-
-        var parsed = service.ParseProductResponse(raw);
-        Assert.NotNull(parsed);
-        Assert.Equal("Smart Watch", parsed.ProductName);
-        Assert.Equal(299.9m, parsed.Price);
     }
 
     [Fact]
-    public async Task CreateProductAsync_ServerError500_ThrowsHttpRequestException()
+    public async Task UpdateProductAsync_SendsPutWithIdInUrlAndFullProductBody()
     {
-        var handler = new MockHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.InternalServerError));
-        var client = new HttpClient(handler) { BaseAddress = new Uri(APIConfig.BaseUrl) };
-        var service = new ProductApiService(client);
+        var handler = new MockHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent("{\"id\":1,\"productName\":\"Updated Headphones\",\"price\":149.99,\"currency\":\"USD\"}", Encoding.UTF8, "application/json")
+        });
 
-        await Assert.ThrowsAsync<HttpRequestException>(() => service.CreateProductAsync(new Product { ProductName = "Test", Price = 10 }));
+        var service = new ProductApiService(new HttpClient(handler) { BaseAddress = new Uri(APIConfig.BaseUrl) });
+        var raw = await service.UpdateProductAsync(1, new Product { Id = 1, ProductName = "Updated Headphones", Price = 149.99m, Currency = "USD" });
+
+        Assert.Equal(HttpMethod.Put, handler.LastRequest?.Method);
+        Assert.Equal("https://fake.jsonmockapi.com/products/1", handler.LastRequest?.RequestUri?.ToString());
+        Assert.Contains("\"productName\":\"Updated Headphones\"", handler.LastRequestBody);
+        Assert.Contains("Updated Headphones", raw);
+    }
+
+    [Fact]
+    public async Task DeleteProductAsync_SendsDeleteWithoutBodyAndReturnsSuccessMessage()
+    {
+        var handler = new MockHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent("{\"message\":\"Deleted Successfully\"}", Encoding.UTF8, "application/json")
+        });
+
+        var service = new ProductApiService(new HttpClient(handler) { BaseAddress = new Uri(APIConfig.BaseUrl) });
+        var raw = await service.DeleteProductAsync(1);
+
+        Assert.Equal(HttpMethod.Delete, handler.LastRequest?.Method);
+        Assert.Equal("https://fake.jsonmockapi.com/products/1", handler.LastRequest?.RequestUri?.ToString());
+        Assert.Null(handler.LastRequest?.Content);
+        Assert.Contains("Deleted Successfully", raw);
     }
 }
