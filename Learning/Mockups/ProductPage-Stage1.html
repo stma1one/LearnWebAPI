@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>ProductPage - Stage 1 (MVVM Foundation)</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 0; background: #f8fafc; font-family: 'Segoe UI', Arial, sans-serif; width: 100%; overflow-x: hidden; }
+    .phone { width: 100%; max-width: 360px; margin: 0 auto; background: #f8fafc; border-radius: 16px; overflow: hidden; border: 2px solid #0f172a; }
+    .status-bar { background: #0f172a; color: #fff; font-size: 11px; padding: 8px 18px; display: flex; justify-content: space-between; direction: ltr; }
+    .app-bar { background: #4f46e5; color: #fff; padding: 14px 18px; font-weight: 700; font-size: 16px; }
+    main { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+    .hero { background: linear-gradient(135deg, #4f46e5, #6366f1); color: #fff; border-radius: 14px; padding: 14px; }
+    .hero h1 { margin: 0 0 4px; font-size: 17px; }
+    .hero p { margin: 0; font-size: 12px; color: #e0e7ff; }
+    .card { background: #fff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 14px; }
+    .card h2 { margin: 0 0 10px; font-size: 14px; color: #0f172a; }
+    .row { display: flex; gap: 8px; align-items: center; }
+    .input { border: 1px solid #cbd5e1; border-radius: 8px; padding: 7px 10px; font-size: 12px; background: #fff; flex: 1; color: #0f172a; }
+    .btn { background: #4f46e5; color: #fff; border: none; border-radius: 8px; padding: 7px 12px; font-size: 12px; font-weight: 600; }
+    .btn-sec { background: #64748b; }
+    .divider { height: 1px; background: #e2e8f0; margin: 10px 0; }
+    .label-muted { font-size: 11px; color: #64748b; }
+    .product-title { font-size: 16px; font-weight: 700; color: #0f172a; margin: 2px 0 6px; }
+    .product-price { font-size: 15px; font-weight: 700; color: #4f46e5; }
+    .list-item { display: flex; justify-content: space-between; align-items: center; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 9px 10px; margin-bottom: 6px; }
+    .console { background: #0f172a; color: #e2e8f0; border-radius: 12px; padding: 12px; font-family: Consolas, monospace; font-size: 11px; direction: ltr; text-align: left; }
+    .console-title { color: #94a3b8; font-family: 'Segoe UI', Arial, sans-serif; direction: rtl; text-align: right; margin-bottom: 6px; font-size: 11px; }
+    .badge { display: inline-block; background: #dcfce7; color: #166534; font-size: 11px; padding: 3px 8px; border-radius: 999px; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <div class="phone">
+    <div class="status-bar"><span>9:41</span><span>5G 100%</span></div>
+    <div class="app-bar">לימוד WebAPI - שלב 1 (MVVM)</div>
+    <main data-guide-overview>
+      <section class="hero" data-guide-block="header">
+        <h1>מעבדת WebAPI ב-.NET MAUI</h1>
+        <p>שלב 1 (main): תשתית MVVM — Models, ViewModels ו-Views (ללא Services)</p>
+      </section>
+
+      <section class="card" data-guide-block="product-display">
+        <h2>מוצר מוצג כעת</h2>
+        <div class="row">
+          <span class="label-muted">מזהה (Id):</span>
+          <div class="input">1</div>
+          <div class="btn">טען מוצר מקומי</div>
+        </div>
+        <div class="divider"></div>
+        <div class="label-muted">שם המוצר:</div>
+        <div class="product-title">Wireless Bluetooth Headphones</div>
+        <div class="label-muted">מחיר ומטבע:</div>
+        <div class="product-price">129.99 USD</div>
+      </section>
+
+      <section class="card" data-guide-block="local-form">
+        <h2>הוספת מוצר מקומי (טופס מוכן לשלבי POST / PUT)</h2>
+        <div class="input" style="margin-bottom:8px;">Smart Watch</div>
+        <div class="row" style="margin-bottom:8px;">
+          <div class="input">199.90</div>
+          <div class="input" style="max-width:76px;">USD</div>
+        </div>
+        <div class="row">
+          <div class="btn" style="flex:1;text-align:center;">הוסף לרשימה המקומית</div>
+          <div class="btn btn-sec">נקה</div>
+        </div>
+      </section>
+
+      <section class="card" data-guide-block="products-list">
+        <h2>רשימת מוצרים בזיכרון המקומי</h2>
+        <div class="list-item">
+          <div>
+            <div style="font-weight:700;font-size:12px;">Wireless Bluetooth Headphones</div>
+            <div class="label-muted">מזהה #1</div>
+          </div>
+          <div class="row"><span class="product-price" style="font-size:12px;">129.99 USD</span><span class="btn" style="padding:4px 8px;font-size:11px;">בחר</span></div>
+        </div>
+        <div class="list-item">
+          <div>
+            <div style="font-weight:700;font-size:12px;">Mechanical Gaming Keyboard</div>
+            <div class="label-muted">מזהה #2</div>
+          </div>
+          <div class="row"><span class="product-price" style="font-size:12px;">89.50 USD</span><span class="btn" style="padding:4px 8px;font-size:11px;">בחר</span></div>
+        </div>
+      </section>
+
+      <section class="console" data-guide-block="response-console">
+        <div class="console-title">פלט / ResponseText</div>
+        <div>Stage 1: Local in-memory product #1 loaded (no WebAPI service yet).</div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

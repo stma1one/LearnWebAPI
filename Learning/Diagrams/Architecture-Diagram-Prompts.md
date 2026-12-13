@@ -1,0 +1,52 @@
+# תרשימי ארכיטקטורה ופרומפטים לתיק הפרויקט (883589)
+
+קובץ זה נוצר אוטומטית מתוך קוד הפרויקט על ידי `Generate-Architecture-Diagrams.py`.
+הוא מכיל את **תרשים זרימת המסכים (Screen Flow Diagram)** ואת **תרשים המחלקות (UML Class Diagram)** — כולל **תמונות PNG ויזואליות מוכנות** (`Learning/Images/Screen-Flow.png` ו-`Learning/Images/Architecture-UML.png`) — לשילוב בפרק **"מבנה / ארכיטקטורה של הפרויקט"** בתיק הפרויקט ובספר הלמידה (`MAUI-Learning-Book.pdf`).
+
+---
+
+## 1. תרשים זרימת מסכים (Screen Flow Diagram)
+
+![תרשים זרימת מסכים (Screen Flow)](../Images/Screen-Flow.png)
+
+```mermaid
+flowchart TD
+  AppShell(["AppShell (נקודת פתיחה וניווט)"])
+  AppShell -->|"Shell Tab / Flyout"| ProductPage
+```
+
+### פרומפט שמור ליצירת תרשים זרימת המסכים בעיצוב גרפי:
+> צור תרשים זרימת מסכים (Screen Flow Diagram) נקי וברור עבור אפליקציית .NET MAUI. מסך הפתיחה וההיררכיה הראשיים מנוהלים ב-`AppShell`, והמסכים בפרויקט הם: `ProductPage`. הצג חיצים ברורים למעברי הניווט (`Shell.Current.GoToAsync`) בין המסכים לפי מבנה ה-Mermaid שלעיל.
+
+---
+
+## 2. תרשים מחלקות (UML Class Diagram)
+
+![תרשים מחלקות (UML Class Diagram)](../Images/Architecture-UML.png)
+
+```mermaid
+classDiagram
+  direction TB
+  class AppShell {
+  }
+  class Product {
+    +int Id
+    +string ProductName
+    +decimal Price
+    +string Currency
+  }
+  class BaseViewModel {
+  }
+  class ProductViewModel {
+    +ObservableCollection~Product~ Products
+  }
+  class ProductPage {
+  }
+  INotifyPropertyChanged <|-- BaseViewModel
+  BaseViewModel <|-- ProductViewModel
+  ContentPage <|-- ProductPage
+  ProductPage ..> ProductViewModel : DI
+```
+
+### פרומפט שמור ליצירת תרשים ה-UML בעיצוב גרפי:
+> צור תרשים מחלקות UML תקני (UML Class Diagram) המחולק לשכבות MVVM (`Models`, `Services`, `ViewModels`, `Views`) עבור פרויקט ה-.NET MAUI, כולל קשרי ירושה (`<|--`), הכלה, והזרקת תלויות בבנאי (`..> DI`), בהתבסס על הגדרת ה-Mermaid שלעיל.

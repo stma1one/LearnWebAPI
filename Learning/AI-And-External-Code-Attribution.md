@@ -1,0 +1,16 @@
+# תיעוד מקורות חיצוניים וייחוס קוד — LearnWebAPI
+
+## סדרת הסרטונים המקורית (מקור פדגוגי ראשי)
+- Simon, T. (2026). *WebAPI - episode 01: איך האפליקציה יודעת?* [Video]. YouTube. [https://youtu.be/VlR5U7ombdw](https://youtu.be/VlR5U7ombdw)
+- Simon, T. (2026). *WebAPI - episode 02: מהו JSON?* [Video]. YouTube. [https://youtu.be/yut5P8Uh8HM](https://youtu.be/yut5P8Uh8HM)
+- Simon, T. (2026). *WebAPI - episode 03: מהשרת למסך* [Video]. YouTube. [https://youtu.be/qiL5FlEBMN8](https://youtu.be/qiL5FlEBMN8)
+- Simon, T. (2026). *WebAPI - episode 04: מהאפליקציה לשרת* [Video]. YouTube. [https://youtu.be/0ilheFP89Ng](https://youtu.be/0ilheFP89Ng)
+- Simon, T. (2026). *WebAPI - episode 05: פעולות עדכון ומחיקה* [Video]. YouTube. [https://youtu.be/1epzfzE5fwQ](https://youtu.be/1epzfzE5fwQ)
+
+## שירותי API ותיעוד רשמי
+- JSONMockAPI. (2026). *JSONMockAPI Documentation*. [https://jsonmockapi.com/docs/](https://jsonmockapi.com/docs/)
+- Microsoft. (2026). *.NET MAUI Documentation*. Microsoft Learn. [https://learn.microsoft.com/en-us/dotnet/maui/](https://learn.microsoft.com/en-us/dotnet/maui/)
+- Microsoft. (2026). *System.Text.Json Serialization Overview*. Microsoft Learn. [https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/overview](https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/overview)
+
+## יומן שילוב כלי AI בבניית המאגר
+- **שלב 1 (`main`):** יצירת תשתית MVVM (`Product`, `BaseViewModel`, `ProductViewModel`, `ProductPage`), בדיקות יחידה `xunit.v3` ותיעוד שלב 1.

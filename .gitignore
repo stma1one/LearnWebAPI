@@ -1,0 +1,19 @@
+# .NET / Visual Studio / MAUI
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.cache
+TestResults/
+*.trx
+*.coverage
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Python / temp
+__pycache__/
+*.pyc
+.pytest_cache/
