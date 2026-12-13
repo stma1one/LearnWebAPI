@@ -14,10 +14,11 @@ flowchart TD
   AppShell(["AppShell (נקודת פתיחה וניווט)"])
   AppShell -->|"Shell Tab / Flyout"| ProductPage
   AppShell -->|"Shell Tab / Flyout"| LoginPage
+  AppShell -->|"Shell Tab / Flyout"| RegisterPage
 ```
 
 ### פרומפט שמור ליצירת תרשים זרימת המסכים בעיצוב גרפי:
-> צור תרשים זרימת מסכים (Screen Flow Diagram) נקי וברור עבור אפליקציית .NET MAUI. מסך הפתיחה וההיררכיה הראשיים מנוהלים ב-`AppShell`, והמסכים בפרויקט הם: `LoginPage, ProductPage`. הצג חיצים ברורים למעברי הניווט (`Shell.Current.GoToAsync`) בין המסכים לפי מבנה ה-Mermaid שלעיל.
+> צור תרשים זרימת מסכים (Screen Flow Diagram) נקי וברור עבור אפליקציית .NET MAUI. מסך הפתיחה וההיררכיה הראשיים מנוהלים ב-`AppShell`, והמסכים בפרויקט הם: `LoginPage, ProductPage, RegisterPage`. הצג חיצים ברורים למעברי הניווט (`Shell.Current.GoToAsync`) בין המסכים לפי מבנה ה-Mermaid שלעיל.
 
 ---
 
@@ -57,11 +58,24 @@ classDiagram
     +decimal Price
     +string Currency
   }
+  class RegisterRequest {
+    +string Name
+    +string Email
+    +string Password
+  }
+  class RegisterResponse {
+    +int Id
+    +string Name
+    +string Email
+    +string Username
+  }
   class APIConfig {
   }
   class AuthApiService {
     +string? CurrentToken
     +LoginAsync() Task~AuthLoginResult~
+    +SimpleLoginAsync() Task~AuthLoginResult~
+    +RegisterAsync() Task~AuthRegisterResult~
     +Logout() void
   }
   class DialogService {
@@ -70,6 +84,7 @@ classDiagram
   class IAuthApiService {
     <<interface>>
     +AuthLoginResult() record
+    +AuthRegisterResult() record
   }
   class IDialogService {
     <<interface>>
@@ -89,6 +104,7 @@ classDiagram
   }
   class LoginViewModel {
     +LoginAsync() Task
+    +SimpleLoginAsync() Task
   }
   class ProductViewModel {
     +ObservableCollection~Product~ Products
@@ -98,9 +114,14 @@ classDiagram
     +UpdateProductAsync() Task
     +DeleteProductAsync() Task
   }
+  class RegisterViewModel {
+    +RegisterAsync() Task
+  }
   class LoginPage {
   }
   class ProductPage {
+  }
+  class RegisterPage {
   }
   IAuthApiService <|-- AuthApiService
   IDialogService <|-- DialogService
@@ -111,10 +132,14 @@ classDiagram
   BaseViewModel <|-- ProductViewModel
   ProductViewModel ..> IProductApiService : DI
   ProductViewModel ..> IDialogService : DI
+  BaseViewModel <|-- RegisterViewModel
+  RegisterViewModel ..> IAuthApiService : DI
   ContentPage <|-- LoginPage
   LoginPage ..> LoginViewModel : DI
   ContentPage <|-- ProductPage
   ProductPage ..> ProductViewModel : DI
+  ContentPage <|-- RegisterPage
+  RegisterPage ..> RegisterViewModel : DI
 ```
 
 ### פרומפט שמור ליצירת תרשים ה-UML בעיצוב גרפי:

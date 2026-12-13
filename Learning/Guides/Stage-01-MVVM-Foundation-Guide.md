@@ -1,58 +1,73 @@
-# שלב 1 (ענף `main`): תשתית MVVM והכרת עולם ה-WebAPI
+# שלב 1 (ענף `main`): יסודות WebAPI, ארכיטקטורת REST ותשתית MVVM
 
-> **סרטון מלווה:** [WebAPI - פרק 01: איך האפליקציה יודעת?](https://youtu.be/VlR5U7ombdw)  
-> **תיעוד ה-API של הסדרה:** [תיעוד JSONMockAPI](https://jsonmockapi.com/docs/)  
-> **ענף Git:** `main` (כולל `Models`, `ViewModels`, `Views` בלבד — **ללא** תיקיית `Services` וללא תקשורת רשת עדיין).
+> **סרטון מלווה (אופציונלי לגיבוי):** [WebAPI - פרק 01: איך האפליקציה יודעת?](https://youtu.be/VlR5U7ombdw)  
+> **תיעוד השירות:** [תיעוד JSONMockAPI](https://jsonmockapi.com/docs/)  
+> **ענף Git:** `main` — מכיל `Models`, `ViewModels` ו־`Views` בלבד (**ללא** `Services` וללא תקשורת רשת עדיין).
 
 ---
 
 ## המטרה והזרימה
 
-**מה המשתמש מקבל בשלב זה:**  
-אפליקציית .NET MAUI עובדת ומעוצבת ב־RTL המציגה מוצר פעיל (`ProductName` ו־`PriceText`), רשימת מוצרים בזיכרון המקומי (`Products`), וטופס להוספת מוצר מקומי — כך שהתלמיד מבין היטב את הפרדת השכבות ב־MVVM עוד לפני שכותבים שורה אחת של `HttpClient`.
+**מה תלמדו ותבנו בשלב זה:**  
+מדריך זה נכתב בצורה עצמאית ומלאה (אינו מניח צפייה מוקדמת בסרטונים). בשלב 1 נבין כיצד אפליקציות סמארטפון מתקשרות עם שרתים מרוחקים (Client, Server, Web Service, API, REST ושיטות HTTP), ונבנה את שלוש השכבות הבסיסיות של MVVM ב-.NET MAUI — `Models`, `ViewModels` ו־`Views` — כדי שתשתית המסך תהיה נקייה ומוכנה לחיבור השירותים בשלבים הבאים.
 
-**זרימת העבודה בשלב 1:**
-1. המשתמש מזין מזהה מוצר (`ProductId`) ולוחץ על כפתור הטעינה המקומית (`LoadSampleProductCommand`), או בוחר מוצר מתוך `CollectionView`.
-2. ה־`ProductViewModel` מאתר את האובייקט `Product` בזיכרון, מעדכן את `ProductName`, `Price`, `Currency` ו־`PriceText`, ומודיע למסך באמצעות `INotifyPropertyChanged`.
-3. המשתמש ממלא שם, מחיר ומטבע בטופס; תנאי `CanExecute` של `AddLocalProductCommand` מאפשר לחיצה רק כאשר הקלט תקין.
-4. בפרקים הבאים נחליף בהדרגה את העבודה המקומית בהמרת JSON (שלב 2) ובשכבת `Services` המתחברת לשרת `https://fake.jsonmockapi.com` (שלבים 3–5).
-
-**מה נבנה בקוד בשלב 1:**
-- מודל נתונים: `Models/Product.cs` (4 שדות: `Id`, `ProductName`, `Price`, `Currency`).
-- תשתית MVVM: `ViewModels/BaseViewModel.cs` ו־`ViewModels/ProductViewModel.cs`.
-- מסך תצוגה: `Views/ProductPage.xaml` ו־`Views/ProductPage.xaml.cs`.
-- רישום ב־DI: `MauiProgram.cs` (`RegisterViewModels` ו־`RegisterViews`).
-- בדיקות יחידה: `LearnWebAPI.Tests/ProductViewModelTests.cs`.
+**זרימת העבודה בשלב 1 (לפני חיבור לשרת):**
+1. המשתמש מזין מזהה מוצר (`ProductId`) ולוחץ על **"טען מוצר מקומי"**, או בוחר מוצר מתוך `CollectionView`.
+2. ה־`ProductViewModel` מאתר את המוצר באוסף המקומי, מעדכן את `ProductName`, `Price`, `Currency` ו־`PriceText`, ומודיע למסך באמצעות `INotifyPropertyChanged`.
+3. המשתמש ממלא טופס מוצר חדש; תנאי `CanExecute` של `AddLocalProductCommand` מאפשר הפעלה רק כאשר הקלט תקין.
 
 ---
 
-## מושגי יסוד מפרק 1: Client, Server, Web Service, API ו-REST
+## 1. איך אפליקציה מדברת עם העולם? (הסבר מלא מאפס)
 
-לפני שנכתוב קוד, חשוב להכיר את השפה המשותפת שבה האפליקציה שלנו תדבר עם העולם:
+כאשר לוחצים על כפתור באפליקציה וכעבור רגע מופיעים על המסך שם מוצר ומחיר — המידע הזה בדרך כלל **אינו שמור בטלפון**. הוא מגיע משירות ברשת:
 
-| מושג | תפקידו במערכת | דוגמה מהסדרה |
+- **Client (לקוח):** האפליקציה שלנו בטלפון. היא זו שיוזמת ושולחת בקשות לקבלת מידע או לביצוע פעולה.
+- **Server (שרת):** מחשב מרוחק שמאזין לבקשות, בודק הרשאות, מבצע חישובים או פונה למסד נתונים, ומחזיר תשובה.
+- **Web Service (שירות רשת):** שירות תוכנה שניתן לפנות אליו דרך האינטרנט באמצעות ממשק מוסכם. אותו שירות יכול לשרת במקביל אפליקציית Android, אפליקציית iOS, ואתר אינטרנט שכתובים בשפות שונות.
+- **API (Application Programming Interface):** "החוזה" שמגדיר מה מותר לבקש מהשירות, באיזו כתובת (URL), באיזו שיטה, ומה צפוי לחזור. איננו צריכים להכיר את הקוד הפנימי של השרת — רק את החוזה שלו. כשממשק כזה זמין דרך הרשת הוא נקרא **Web API**.
+- **REST:** סגנון תכנון מקובל ל־Web API שבו המידע מאורגן סביב **משאבים** (Resources) כמו `products` או `users`, וכל בקשה כוללת את כל המידע הדרוש להבנתה. למשל: `products/1` מזהה את המוצר הראשון, ו־`products?length=10` מבקש 10 מוצרים.
+
+| שיטת HTTP | מטרת הפעולה | דוגמת כתובת מול `fake.jsonmockapi.com` |
 | :--- | :--- | :--- |
-| **Client (לקוח)** | האפליקציה שמבקשת מידע או פעולה | אפליקציית ה-.NET MAUI שלנו |
-| **Server (שרת)** | המערכת שמקבלת את הבקשה ומחזירה תשובה | השירות `fake.jsonmockapi.com` |
-| **Web Service / Web API** | ממשק מוסכם הזמין דרך הרשת (חוזה) | נתיבי המוצרים `products/1`, `products?length=10` |
-| **REST** | סגנון תכנון סביב משאבים ופעולות HTTP | `GET` (קריאה), `POST` (יצירה), `PUT` (עדכון), `DELETE` (מחיקה) |
+| **`GET`** | קריאת מידע מהשרת | `GET /products/1` או `GET /products?length=10` |
+| **`POST`** | יצירת משאב חדש | `POST /products` או `POST /users` |
+| **`PUT`** | עדכון משאב קיים (שליחת האובייקט המלא) | `PUT /products/1` |
+| **`DELETE`** | מחיקת משאב | `DELETE /products/1` |
 
-> **חשוב לדעת על השירות לתרגול:** השירות `fake.jsonmockapi.com` מאפשר לתרגל בקשות אמיתיות בלי לבנות שרת משלנו, אך פעולות השינוי (`POST`, `PUT`, `DELETE`) מדמות הצלחה ואינן שומרות את הנתונים באופן קבוע.
+> **הבדל חשוב בשירות התרגול:** עמוד התיעוד נמצא בכתובת `jsonmockapi.com/docs`, אך האפליקציה פונה לכתובת השירות עצמו: `https://fake.jsonmockapi.com`. בנוסף, זהו שירות לתרגול — פעולות שינוי (`POST`, `PUT`, `DELETE`) מדמות הצלחה אך אינן שומרות את הנתונים באופן קבוע.
 
 ---
 
-## צילום מסך חי של שלב 1 (באמצעות MAUI DevFlow)
+## 2. חלוקת האחריות בשלב 1 (תרשים זרימה)
 
-*(צילום מסך אמיתי מהאפליקציה הפועלת בשלב 1)*
+```mermaid
+sequenceDiagram
+    actor User as משתמש
+    participant View as ProductPage (View / XAML)
+    participant VM as ProductViewModel (ViewModel)
+    participant Model as Product (Model)
+
+    User->>View: מקליד ProductId ולוחץ "טען מוצר מקומי"
+    View->>VM: מפעיל LoadSampleProductCommand
+    VM->>Model: קורא אובייקט Product מהאוסף המקומי
+    Model-->>VM: Id, ProductName, Price, Currency
+    VM-->>View: מעדכן ProductName ו-PriceText דרך PropertyChanged
+    View-->>User: מציג את המוצר המעודכן על המסך
+```
+
+---
+
+## 3. צילום מסך חי של שלב 1 (MAUI DevFlow)
 
 ![צילום מסך חי של ProductPage בשלב 1](../Images/Stage-01-MVVM-Foundation-live.png)
 
 ---
 
-## צעד 1: הגדרת המודל `Product`
+## 4. המודל `Product` ותגית `[JsonPropertyName]`
 
 **הסבר לפני קוד:**  
-מחלקת המודל (`Models/Product.cs`) מגדירה את מבנה הנתונים של מוצר בודד בזיכרון של C#. בתשובה האמיתית של `jsonmockapi.com` קיימים שדות נוספים (כגון תיאור, קטגוריה ותמונות), אך בהתאם לסרטונים נגדיר ארבעה מאפיינים מדויקים בלבד: `Id` (מספר שלם), `ProductName` (מחרוזת), `Price` (`decimal` לדיוק כספי) ו־`Currency` (מחרוזת).
+אובייקט C# חי בזיכרון של האפליקציה, אך בעתיד נעביר אותו דרך הרשת כטקסט JSON. כבר בשלב 1 אנו מגדירים את 4 המאפיינים של `Product` (`Id`, `ProductName`, `Price` מסוג `decimal` לדיוק כספי, ו־`Currency`) ומוסיפים לכל מאפיין את התגית `[JsonPropertyName("...")]` מתוך `System.Text.Json.Serialization`. תגית זו קובעת במפורש מהו שם השדה המדויק ב־JSON המתאים לכל מאפיין ב־C#.
 
 **קובץ:** `LearnWEBAPI/Models/Product.cs`
 
@@ -77,92 +92,20 @@ public class Product
 }
 ```
 
-> **למה הוספנו `[JsonPropertyName("...")]`?** תגיות אלה (מתוך `System.Text.Json.Serialization`) מגדירות במפורש את שם השדה המדויק ב־JSON עבור כל מאפיין ב־C#, ומונעות טעויות מיפוי בעת מעבר ל־WebAPI.
-
 ---
 
-## צעד 2: מימוש `BaseViewModel` עם `INotifyPropertyChanged`
+## 5. `BaseViewModel`, `ProductViewModel`, `ProductPage` ו-DI
 
 **הסבר לפני קוד:**  
-ב־MVVM, המסך (`View`) לא מתעדכן אוטומטית כאשר משתנה רגיל ב־C# משנה ערך. כדי ש־MAUI ידע לרענן את ה־`Label` או ה־`ActivityIndicator`, ה־`ViewModel` מממש את הממשק `INotifyPropertyChanged` ומפעיל את האירוע `PropertyChanged` בכל שינוי. אנחנו כותבים זאת בצורה מפורשת וברורה (3 שורות בכל setter) כדי להבין בדיוק מה מתרחש מאחורי הקלעים.
-
-**קובץ:** `LearnWEBAPI/ViewModels/BaseViewModel.cs`
-
-```csharp
-public class BaseViewModel : INotifyPropertyChanged
-{
-    private bool _isLoading;
-    public event PropertyChangedEventHandler? PropertyChanged;
-
-    public bool IsLoading
-    {
-        get => _isLoading;
-        set
-        {
-            if (_isLoading == value) return;
-            _isLoading = value;
-            OnPropertyChanged();
-            OnPropertyChanged(nameof(IsNotLoading));
-        }
-    }
-
-    protected void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-}
-```
-
----
-
-## צעד 3: בניית `ProductViewModel` (מצב מקומי ללא שרת)
-
-**הסבר לפני קוד:**  
-`ProductViewModel` מחזיק את הנתונים שהמסך מציג (`ProductName`, `PriceText`, `Products`, `ResponseText`) ואת הפקודות (`ICommand`). שימו לב לשני עקרונות חשובים:
-1. **`PriceText`** מחבר את המחיר עם `Currency` מתוך הנתונים עצמם — איננו מניחים שהמחיר הוא בשקלים.
-2. **`CanExecute`** בפקודות `LoadSampleProductCommand` ו־`AddLocalProductCommand` שולט בזמינות הכפתורים ישירות מה־ViewModel, בלי לקשור `IsEnabled` ידנית ב־XAML.
-
-**קובץ:** `LearnWEBAPI/ViewModels/ProductViewModel.cs` (מקטע מרכזי)
-
-```csharp
-public string PriceText => $"{Price.ToString("0.00", CultureInfo.InvariantCulture)} {Currency}";
-
-private bool CanAddLocalProduct()
-{
-    if (IsLoading) return false;
-    if (string.IsNullOrWhiteSpace(NewProductName)) return false;
-    if (string.IsNullOrWhiteSpace(NewCurrency)) return false;
-    return decimal.TryParse(NewPriceText, NumberStyles.Number, CultureInfo.InvariantCulture, out var parsedPrice)
-           && parsedPrice > 0;
-}
-```
-
----
-
-## צעד 4: חיבור המסך `ProductPage.xaml` ורישום DI
-
-**הסבר לפני קוד:**  
-ה־XAML משתמש ב־Compiled Bindings (`x:DataType="vm:ProductViewModel"`) לביצועים טובים יותר ולבדיקת שגיאות כבר בזמן הידור. שני ה־`Label` המרכזיים קשורים ל־`ProductName` ול־`PriceText`, בדיוק כפי שמוצג בסרטון. ברישום ה־DI ב־`MauiProgram.cs` אנו מפרידים למתודות הרחבה נקיות: `RegisterViewModels()` ו־`RegisterViews()`.
-
-**קובץ:** `LearnWEBAPI/Views/ProductPage.xaml` (מקטע ה־Binding המרכזי)
-
-```xml
-<Label AutomationId="ProductNameLabel"
-       Text="{Binding ProductName}"
-       FontSize="18"
-       FontAttributes="Bold" />
-
-<Label AutomationId="PriceTextLabel"
-       Text="{Binding PriceText}"
-       FontSize="16"
-       FontAttributes="Bold"
-       TextColor="{StaticResource Primary}" />
-```
+- **`BaseViewModel`** מממש את `INotifyPropertyChanged` באופן מפורש (3 שורות ברורות בכל setter) ומנהל `IsLoading`, `ErrorMessage` ו־`StatusMessage`.
+- **`ProductViewModel`** חושף `ProductName`, `PriceText` (הלוקח את המטבע מהנתונים עצמם ולא מניח שקלים), `Products` (`ObservableCollection<Product>`) ופקודות `ICommand` עם `CanExecute`.
+- **`ProductPage.xaml`** קושר את פקדי התצוגה באמצעות Compiled Bindings (`x:DataType="vm:ProductViewModel"`).
+- **`MauiProgram.cs`** רושם את ה־ViewModel וה־View במתודות ההרחבה `RegisterViewModels()` ו־`RegisterViews()`.
 
 ---
 
 ## אימות ובדיקות לשלב 1
 
-- **בנייה:** `dotnet build` עובר בהצלחה ללא שגיאות.
-- **בדיקות יחידה (`xunit.v3`):** ב־`LearnWebAPI.Tests/ProductViewModelTests.cs` נבדקים עיצוב `PriceText`, טעינת מוצר קיים/חסר, תקינות `CanExecute`, ואירוע `PropertyChanged`.
-- **נקודת ביקורת לתלמיד:** מדוע הגדרנו את `Price` מטיפוס `decimal` ולא `double`, ומדוע `ProductViewModel` אינו כולל עדיין `HttpClient` בשלב זה?
+- `dotnet build` עובר עם 0 שגיאות ו־0 אזהרות.
+- ב־`LearnWebAPI.Tests/ProductViewModelTests.cs` מאומתים: עיצוב `PriceText`, טעינת מוצר קיים/חסר, תקינות `CanExecute` ו־`PropertyChanged`.
+- **נקודת ביקורת לתלמיד:** מה ההבדל בין Client ל־Server, ומדוע חשוב שלכל שכבה (`Model`, `ViewModel`, `View`) תהיה אחריות אחת ברורה?

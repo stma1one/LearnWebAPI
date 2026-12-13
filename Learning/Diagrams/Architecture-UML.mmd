@@ -29,11 +29,24 @@ classDiagram
     +decimal Price
     +string Currency
   }
+  class RegisterRequest {
+    +string Name
+    +string Email
+    +string Password
+  }
+  class RegisterResponse {
+    +int Id
+    +string Name
+    +string Email
+    +string Username
+  }
   class APIConfig {
   }
   class AuthApiService {
     +string? CurrentToken
     +LoginAsync() Task~AuthLoginResult~
+    +SimpleLoginAsync() Task~AuthLoginResult~
+    +RegisterAsync() Task~AuthRegisterResult~
     +Logout() void
   }
   class DialogService {
@@ -42,6 +55,7 @@ classDiagram
   class IAuthApiService {
     <<interface>>
     +AuthLoginResult() record
+    +AuthRegisterResult() record
   }
   class IDialogService {
     <<interface>>
@@ -61,6 +75,7 @@ classDiagram
   }
   class LoginViewModel {
     +LoginAsync() Task
+    +SimpleLoginAsync() Task
   }
   class ProductViewModel {
     +ObservableCollection~Product~ Products
@@ -70,9 +85,14 @@ classDiagram
     +UpdateProductAsync() Task
     +DeleteProductAsync() Task
   }
+  class RegisterViewModel {
+    +RegisterAsync() Task
+  }
   class LoginPage {
   }
   class ProductPage {
+  }
+  class RegisterPage {
   }
   IAuthApiService <|-- AuthApiService
   IDialogService <|-- DialogService
@@ -83,7 +103,11 @@ classDiagram
   BaseViewModel <|-- ProductViewModel
   ProductViewModel ..> IProductApiService : DI
   ProductViewModel ..> IDialogService : DI
+  BaseViewModel <|-- RegisterViewModel
+  RegisterViewModel ..> IAuthApiService : DI
   ContentPage <|-- LoginPage
   LoginPage ..> LoginViewModel : DI
   ContentPage <|-- ProductPage
   ProductPage ..> ProductViewModel : DI
+  ContentPage <|-- RegisterPage
+  RegisterPage ..> RegisterViewModel : DI
