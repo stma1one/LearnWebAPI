@@ -7,9 +7,15 @@
     FlowDirection="RightToLeft"
     Title="LearnWebAPI">
 
-    <ShellContent
-        Title="מוצרים"
-        ContentTemplate="{DataTemplate views:ProductPage}"
-        Route="ProductPage" />
+    <TabBar>
+        <ShellContent
+            Title="מוצרים (CRUD)"
+            ContentTemplate="{DataTemplate views:ProductPage}"
+            Route="ProductPage" />
+        <ShellContent
+            Title="התחברות (Login)"
+            ContentTemplate="{DataTemplate views:LoginPage}"
+            Route="LoginPage" />
+    </TabBar>
 
 </Shell>

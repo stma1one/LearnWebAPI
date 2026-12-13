@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:LearnWebAPI.ViewModels"
+             x:Class="LearnWebAPI.Views.LoginPage"
+             x:DataType="vm:LoginViewModel"
+             FlowDirection="RightToLeft"
+             Title="התחברות (Auth Login)">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="16">
+
+            <!-- כותרת -->
+            <Border StrokeShape="RoundRectangle 14" BackgroundColor="{StaticResource Primary}" Padding="16">
+                <VerticalStackLayout Spacing="4">
+                    <Label Text="הדגמת התחברות (HTTP POST + JWT)" FontSize="20" FontAttributes="Bold" TextColor="White" />
+                    <Label Text="שלב 6 (stage-06-auth-login): https://fake.jsonmockapi.com/auth/login" FontSize="13" TextColor="#E0E7FF" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- חיווי טעינה ושגיאות -->
+            <ActivityIndicator IsRunning="{Binding IsLoading}" IsVisible="{Binding IsLoading}" Color="{StaticResource Primary}" HorizontalOptions="Center" />
+
+            <Border IsVisible="{Binding HasError}" StrokeShape="RoundRectangle 10" Stroke="#DC2626" BackgroundColor="#FEF2F2" Padding="12">
+                <Label AutomationId="LoginErrorLabel" Text="{Binding ErrorMessage}" TextColor="#991B1B" FontSize="13" />
+            </Border>
+
+            <Border IsVisible="{Binding HasStatus}" StrokeShape="RoundRectangle 10" Stroke="#16A34A" BackgroundColor="#F0FDF4" Padding="12">
+                <Label AutomationId="LoginStatusLabel" Text="{Binding StatusMessage}" TextColor="#166534" FontSize="13" />
+            </Border>
+
+            <!-- טופס התחברות -->
+            <Border StrokeShape="RoundRectangle 12" Stroke="#4F46E5" BackgroundColor="White" Padding="16">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="פרטי התחברות (LoginRequest)" FontSize="16" FontAttributes="Bold" TextColor="#312E81" />
+                    <Label Text="פרטי בדיקה תקינים: user@example.com / Password123" FontSize="12" TextColor="#64748B" />
+
+                    <Label Text="אימייל (email):" FontSize="12" TextColor="#475569" />
+                    <Entry AutomationId="EmailEntry"
+                           Keyboard="Email"
+                           Placeholder="user@example.com"
+                           Text="{Binding Email}" />
+
+                    <Label Text="סיסמה (password):" FontSize="12" TextColor="#475569" />
+                    <Entry AutomationId="PasswordEntry"
+                           IsPassword="True"
+                           Placeholder="Password123"
+                           Text="{Binding Password}" />
+
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                        <Button AutomationId="LoginButton"
+                                Text="התחבר (POST auth/login)"
+                                Command="{Binding LoginCommand}" />
+                        <Button Grid.Column="1"
+                                AutomationId="FillDemoButton"
+                                Text="מלא דוגמה"
+                                BackgroundColor="#475569"
+                                Command="{Binding FillDemoCredentialsCommand}" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- כרטיס משתמש מחובר + JWT Token -->
+            <Border IsVisible="{Binding IsLoggedIn}"
+                    StrokeShape="RoundRectangle 12"
+                    Stroke="#16A34A"
+                    BackgroundColor="White"
+                    Padding="16">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="המשתמש מחובר בהצלחה (LoginResponse)" FontSize="16" FontAttributes="Bold" TextColor="#166534" />
+
+                    <Label Text="שם משתמש:" FontSize="12" TextColor="#64748B" />
+                    <Label AutomationId="UserNameLabel" Text="{Binding UserName}" FontSize="16" FontAttributes="Bold" TextColor="#0F172A" />
+
+                    <Label Text="אימייל:" FontSize="12" TextColor="#64748B" />
+                    <Label Text="{Binding UserEmail}" FontSize="14" TextColor="#334155" />
+
+                    <Label Text="תוקף האסימון (expires_in):" FontSize="12" TextColor="#64748B" />
+                    <Label AutomationId="ExpiresInLabel" Text="{Binding ExpiresInText}" FontSize="13" TextColor="#0F172A" />
+
+                    <Label Text="JWT Token (לשימוש בכותרת Authorization: Bearer):" FontSize="12" TextColor="#64748B" />
+                    <Border StrokeShape="RoundRectangle 8" BackgroundColor="#F1F5F9" Padding="10">
+                        <Label AutomationId="TokenLabel" Text="{Binding JwtToken}" FlowDirection="LeftToRight" FontSize="11" TextColor="#1E293B" LineBreakMode="CharacterWrap" />
+                    </Border>
+
+                    <Button AutomationId="LogoutButton"
+                            Text="התנתק (Logout)"
+                            BackgroundColor="#DC2626"
+                            Command="{Binding LogoutCommand}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- תשובת JSON גולמית -->
+            <Border StrokeShape="RoundRectangle 12" Stroke="#CBD5E1" BackgroundColor="#0F172A" Padding="14">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="תשובת השרת הגולמית (ResponseText)" FontSize="12" TextColor="#94A3B8" />
+                    <Label AutomationId="LoginResponseTextLabel" Text="{Binding ResponseText}" FlowDirection="LeftToRight" FontSize="11.5" TextColor="#A5F3FC" />
+                </VerticalStackLayout>
+            </Border>
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
