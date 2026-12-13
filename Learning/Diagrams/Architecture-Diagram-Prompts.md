@@ -35,15 +35,49 @@ classDiagram
     +decimal Price
     +string Currency
   }
+  class ProductResponse {
+    +int Id
+    +string ProductName
+    +decimal Price
+    +string Currency
+  }
+  class APIConfig {
+  }
+  class DialogService {
+    +ConfirmAsync() Task~bool~
+  }
+  class IDialogService {
+    <<interface>>
+  }
+  class IProductApiService {
+    <<interface>>
+  }
+  class ProductApiService {
+    +GetProductAsync() Task~Product?~
+    +GetProductsAsync() Task~List~Product~~
+    +CreateProductAsync() Task~string~
+    +UpdateProductAsync() Task~string~
+    +DeleteProductAsync() Task~string~
+    +ParseProductResponse() ProductResponse?
+  }
   class BaseViewModel {
   }
   class ProductViewModel {
     +ObservableCollection~Product~ Products
+    +LoadProductFromApiAsync() Task
+    +LoadProductsListAsync() Task
+    +CreateProductAsync() Task
+    +UpdateProductAsync() Task
+    +DeleteProductAsync() Task
   }
   class ProductPage {
   }
+  IDialogService <|-- DialogService
+  IProductApiService <|-- ProductApiService
   INotifyPropertyChanged <|-- BaseViewModel
   BaseViewModel <|-- ProductViewModel
+  ProductViewModel ..> IProductApiService : DI
+  ProductViewModel ..> IDialogService : DI
   ContentPage <|-- ProductPage
   ProductPage ..> ProductViewModel : DI
 ```

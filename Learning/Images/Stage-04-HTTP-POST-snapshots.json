@@ -1,0 +1,23 @@
+{
+  "screen": "Stage-04-HTTP-POST",
+  "mockup": "C:\\Users\\Owner\\source\\repos\\LearnWEBAPI\\Learning\\Mockups\\Stage-04-HTTP-POST.html",
+  "overview": "C:\\Users\\Owner\\source\\repos\\LearnWEBAPI\\Learning\\Images\\Stage-04-HTTP-POST-overview.png",
+  "blocks": [
+    {
+      "name": "header",
+      "path": "C:\\Users\\Owner\\source\\repos\\LearnWEBAPI\\Learning\\Images\\Stage-04-HTTP-POST-block1-header.png"
+    },
+    {
+      "name": "post-form",
+      "path": "C:\\Users\\Owner\\source\\repos\\LearnWEBAPI\\Learning\\Images\\Stage-04-HTTP-POST-block2-post-form.png"
+    },
+    {
+      "name": "response-text",
+      "path": "C:\\Users\\Owner\\source\\repos\\LearnWEBAPI\\Learning\\Images\\Stage-04-HTTP-POST-block3-response-text.png"
+    }
+  ],
+  "viewport": {
+    "width": 480,
+    "height": 950
+  }
+}
