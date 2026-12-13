@@ -19,3 +19,4 @@
 - **שלב 4 (`stage-04-http-post`):** הוספת `Models/ProductResponse.cs`, `CreateProductAsync` (`POST` + `StringContent`), טיפול בשגיאות `401`/`404`/`500`, בדיקות `POST` ומדריך שלב 4.
 - **שלב 5 (`stage-05-http-put-delete`):** הוספת `UpdateProductAsync` (`PUT`), `DeleteProductAsync` (`DELETE`), `IDialogService`/`DialogService` (`DisplayAlertAsync`), בדיקות CRUD מלאות ומדריך שלב 5.
 - **שלב 6 (`stage-06-auth-login`):** הוספת תגיות `[JsonPropertyName]` לכל המודלים, מימוש מסך ושירות התחברות (`AuthApiService`, `LoginViewModel`, `LoginPage`), בדיקות יחידה `AuthApiServiceTests`/`LoginViewModelTests`, וצילומי מסך חיים באמצעות MAUI DevFlow (ללא HTML mockups).
+- **שלב 7 (`stage-07-image-upload`):** הוספת `ImageUploadModels`, `ImageUploadService` (`MultipartFormDataContent` + `StreamContent` + `PickPhotosAsync`), `ImageUploadViewModel`, `ImageUploadPage`, בדיקות `ImageUploadTests` ומדריך שלב 7.
