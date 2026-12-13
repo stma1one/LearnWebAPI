@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:LearnWebAPI.ViewModels"
+             x:Class="LearnWebAPI.Views.ImageUploadPage"
+             x:DataType="vm:ImageUploadViewModel"
+             FlowDirection="RightToLeft"
+             Title="שליחת תמונה לשרת">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="16">
+
+            <Border StrokeShape="RoundRectangle 14" BackgroundColor="#7C3AED" Padding="16">
+                <VerticalStackLayout Spacing="4">
+                    <Label Text="העלאת תמונה לשרת (Multipart Upload)" FontSize="20" FontAttributes="Bold" TextColor="White" />
+                    <Label Text="שלב 7 (stage-07-image-upload): MultipartFormDataContent + StreamContent" FontSize="13" TextColor="#EDE9FE" />
+                </VerticalStackLayout>
+            </Border>
+
+            <ActivityIndicator IsRunning="{Binding IsLoading}" IsVisible="{Binding IsLoading}" Color="#7C3AED" HorizontalOptions="Center" />
+
+            <Border IsVisible="{Binding HasError}" StrokeShape="RoundRectangle 10" Stroke="#DC2626" BackgroundColor="#FEF2F2" Padding="12">
+                <Label Text="{Binding ErrorMessage}" TextColor="#991B1B" FontSize="13" />
+            </Border>
+
+            <Border IsVisible="{Binding HasStatus}" StrokeShape="RoundRectangle 10" Stroke="#16A34A" BackgroundColor="#F0FDF4" Padding="12">
+                <Label Text="{Binding StatusMessage}" TextColor="#166534" FontSize="13" />
+            </Border>
+
+            <!-- בחירת תמונה ותצוגה מקדימה -->
+            <Border StrokeShape="RoundRectangle 12" Stroke="#7C3AED" BackgroundColor="White" Padding="16">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="1. בחירת תמונה (MediaPicker או דוגמה)" FontSize="16" FontAttributes="Bold" TextColor="#4C1D95" />
+
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                        <Button AutomationId="PickImageButton"
+                                Text="בחר תמונה מהמכשיר"
+                                BackgroundColor="#7C3AED"
+                                Command="{Binding PickImageCommand}" />
+                        <Button Grid.Column="1"
+                                AutomationId="LoadSampleImageButton"
+                                Text="טען תמונת דוגמה"
+                                BackgroundColor="#475569"
+                                Command="{Binding LoadSampleImageCommand}" />
+                    </Grid>
+
+                    <Border StrokeShape="RoundRectangle 10"
+                            Stroke="#E2E8F0"
+                            BackgroundColor="#F8FAFC"
+                            Padding="10"
+                            IsVisible="{Binding HasImage}">
+                        <VerticalStackLayout Spacing="6" HorizontalOptions="Center">
+                            <Image AutomationId="PreviewImageControl"
+                                   Source="{Binding PreviewImage}"
+                                   HeightRequest="140"
+                                   Aspect="AspectFit" />
+                            <Label AutomationId="ImageFileNameLabel"
+                                   Text="{Binding FileName}"
+                                   FontAttributes="Bold"
+                                   HorizontalTextAlignment="Center"
+                                   TextColor="#0F172A" />
+                            <Label Text="{Binding FileSizeText}"
+                                   FontSize="12"
+                                   HorizontalTextAlignment="Center"
+                                   TextColor="#64748B" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <Label Text="2. תיאור התמונה (נשלח כשדה טקסט נלווה):" FontSize="12" TextColor="#475569" />
+                    <Entry AutomationId="ImageDescriptionEntry"
+                           Placeholder="תיאור התמונה"
+                           Text="{Binding Description}" />
+
+                    <Button AutomationId="UploadImageButton"
+                            Text="שלח תמונה לשרת (POST multipart/form-data)"
+                            BackgroundColor="#0D9488"
+                            Command="{Binding UploadImageCommand}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- תיבת תגובה -->
+            <Border StrokeShape="RoundRectangle 12" Stroke="#CBD5E1" BackgroundColor="#0F172A" Padding="14">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="תשובת השרת הגולמית (ResponseText)" FontSize="12" TextColor="#94A3B8" />
+                    <Label AutomationId="ImageResponseTextLabel"
+                           Text="{Binding ResponseText}"
+                           FlowDirection="LeftToRight"
+                           FontSize="11.5"
+                           TextColor="#A5F3FC" />
+                </VerticalStackLayout>
+            </Border>
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

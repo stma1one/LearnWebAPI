@@ -65,3 +65,11 @@
 | `RegisterViewModelTests.cs` | `RegisterViewModel` | `RegisterCommand_MismatchedPasswords_CannotExecute` | וידוא ש־`CanExecute` חוסם סיסמאות לא תואמות |
 | `RegisterViewModelTests.cs` | `RegisterViewModel` | `RegisterAsync_ValidForm_SetsCreatedUserSummary` | יצירת משתמש והצגת פרטי `RegisterResponse` |
 | `RegisterViewModelTests.cs` | `AuthApiService` | `AuthApiService_RegisterAsync_SendsPostUsersAndMaps201Response` | אימות `POST /users` ומיפוי קוד `201 Created` |
+
+## שלב 7 (`stage-07-image-upload` — העלאת תמונה לשרת ב-`multipart/form-data`)
+
+| קובץ בדיקה | רכיב נבדק | תרחיש בדיקה | מטרת הבדיקה |
+| :--- | :--- | :--- | :--- |
+| `ImageUploadTests.cs` | `ImageUploadService` | `ImageUploadService_UploadImageAsync_SendsMultipartFormDataWithFileAndDescription` | אימות שליחת `multipart/form-data` עם `file` ושדה `description` |
+| `ImageUploadTests.cs` | `ImageUploadViewModel` | `ImageUploadViewModel_CannotUploadBeforeSelectingImage_AndSucceedsAfterLoadSample` | וידוא ש־`CanExecute` חוסם לפני בחירת תמונה ומצליח אחריה |
+| `ImageUploadTests.cs` | `ImageUploadViewModel` | `ImageUploadViewModel_ServerError_SetsErrorMessage` | הצגת הודעת שגיאה ואיפוס `IsLoading` בכשלון שרת `500` |

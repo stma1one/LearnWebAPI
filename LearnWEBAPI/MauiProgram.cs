@@ -40,6 +40,7 @@ public static class MauiProgram
     {
         builder.Services.AddSingleton<IProductApiService, ProductApiService>();
         builder.Services.AddSingleton<IAuthApiService, AuthApiService>();
+        builder.Services.AddSingleton<IImageUploadService, ImageUploadService>();
         builder.Services.AddSingleton<IDialogService, DialogService>();
         return builder;
     }
@@ -49,6 +50,7 @@ public static class MauiProgram
         builder.Services.AddTransient<ProductViewModel>();
         builder.Services.AddTransient<LoginViewModel>();
         builder.Services.AddTransient<RegisterViewModel>();
+        builder.Services.AddTransient<ImageUploadViewModel>();
         return builder;
     }
 
@@ -57,6 +59,7 @@ public static class MauiProgram
         builder.Services.AddTransient<ProductPage>();
         builder.Services.AddTransient<LoginPage>();
         builder.Services.AddTransient<RegisterPage>();
+        builder.Services.AddTransient<ImageUploadPage>();
         return builder;
     }
 }

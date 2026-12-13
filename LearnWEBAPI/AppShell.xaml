@@ -20,6 +20,10 @@
             Title="הרשמה (Register)"
             ContentTemplate="{DataTemplate views:RegisterPage}"
             Route="RegisterPage" />
+        <ShellContent
+            Title="העלאת תמונה"
+            ContentTemplate="{DataTemplate views:ImageUploadPage}"
+            Route="ImageUploadPage" />
     </TabBar>
 
 </Shell>

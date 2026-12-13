@@ -7,6 +7,12 @@ classDiagram
     +string Name
     +string Email
   }
+  class ImageUploadResponse {
+    +string Url
+    +string Origin
+    +ImageSelection() record
+    +ImageUploadResult() record
+  }
   class LoginRequest {
     +string Email
     +string Password
@@ -60,6 +66,14 @@ classDiagram
   class IDialogService {
     <<interface>>
   }
+  class IImageUploadService {
+    <<interface>>
+  }
+  class ImageUploadService {
+    +PickImageFromDeviceAsync() Task~ImageSelection?~
+    +LoadSampleImageAsync() Task~ImageSelection~
+    +UploadImageAsync() Task~ImageUploadResult~
+  }
   class IProductApiService {
     <<interface>>
   }
@@ -72,6 +86,11 @@ classDiagram
     +ParseProductResponse() ProductResponse?
   }
   class BaseViewModel {
+  }
+  class ImageUploadViewModel {
+    +PickImageAsync() Task
+    +LoadSampleImageAsync() Task
+    +UploadImageAsync() Task
   }
   class LoginViewModel {
     +LoginAsync() Task
@@ -88,6 +107,8 @@ classDiagram
   class RegisterViewModel {
     +RegisterAsync() Task
   }
+  class ImageUploadPage {
+  }
   class LoginPage {
   }
   class ProductPage {
@@ -96,8 +117,11 @@ classDiagram
   }
   IAuthApiService <|-- AuthApiService
   IDialogService <|-- DialogService
+  IImageUploadService <|-- ImageUploadService
   IProductApiService <|-- ProductApiService
   INotifyPropertyChanged <|-- BaseViewModel
+  BaseViewModel <|-- ImageUploadViewModel
+  ImageUploadViewModel ..> IImageUploadService : DI
   BaseViewModel <|-- LoginViewModel
   LoginViewModel ..> IAuthApiService : DI
   BaseViewModel <|-- ProductViewModel
@@ -105,6 +129,8 @@ classDiagram
   ProductViewModel ..> IDialogService : DI
   BaseViewModel <|-- RegisterViewModel
   RegisterViewModel ..> IAuthApiService : DI
+  ContentPage <|-- ImageUploadPage
+  ImageUploadPage ..> ImageUploadViewModel : DI
   ContentPage <|-- LoginPage
   LoginPage ..> LoginViewModel : DI
   ContentPage <|-- ProductPage
