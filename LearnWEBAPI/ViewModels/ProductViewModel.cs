@@ -1,16 +1,22 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Text.Json;
 using System.Windows.Input;
 using LearnWebAPI.Models;
 
 namespace LearnWebAPI.ViewModels;
 
 /// <summary>
-/// שלב 1 (main): ViewModel בסיסי לניהול תצוגת מוצרים בזיכרון המקומי בלבד (ללא Services וללא WebAPI).
-/// בשלבים הבאים נוסיף סריאליזציה ל-JSON (שלב 2) וחיבור מלא ל-WebAPI דרך ProductApiService (שלבים 3-5).
+/// שלב 2 (stage-02-json-serialization): מוסיף המרת Product ל-JSON ובחזרה (Serialize / Deserialize)
+/// באמצעות System.Text.Json ו-JsonSerializerDefaults.Web — עדיין ללא בקשות רשת וללא תיקיית Services.
 /// </summary>
 public class ProductViewModel : BaseViewModel
 {
+    private readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults.Web)
+    {
+        WriteIndented = true
+    };
+
     private int _productId = 1;
     private string _productName = "Wireless Bluetooth Headphones";
     private decimal _price = 129.99m;
@@ -18,13 +24,17 @@ public class ProductViewModel : BaseViewModel
     private string _newProductName = string.Empty;
     private string _newPriceText = string.Empty;
     private string _newCurrency = "USD";
-    private string _responseText = "שלב 1: תצוגת נתונים מקומיים (ללא חיבור לשרת).";
+    private string _jsonText = string.Empty;
+    private string _responseText = "שלב 2: תרגול Serialize ו-Deserialize ל-JSON (ללא בקשות רשת עדיין).";
     private Product? _selectedProduct;
 
     private readonly Command _loadSampleProductCommand;
     private readonly Command _addLocalProductCommand;
     private readonly Command _clearFormCommand;
     private readonly Command<Product> _selectProductCommand;
+    private readonly Command _serializeProductCommand;
+    private readonly Command _deserializeProductCommand;
+    private readonly Command _loadSampleJsonWithExtraFieldsCommand;
 
     public ProductViewModel()
     {
@@ -39,6 +49,9 @@ public class ProductViewModel : BaseViewModel
         _addLocalProductCommand = new Command(ExecuteAddLocalProduct, CanAddLocalProduct);
         _clearFormCommand = new Command(ExecuteClearForm);
         _selectProductCommand = new Command<Product>(ExecuteSelectProduct);
+        _serializeProductCommand = new Command(ExecuteSerializeProduct, () => !IsLoading);
+        _deserializeProductCommand = new Command(ExecuteDeserializeProduct, CanDeserializeProduct);
+        _loadSampleJsonWithExtraFieldsCommand = new Command(ExecuteLoadSampleJsonWithExtraFields);
     }
 
     public ObservableCollection<Product> Products { get; }
@@ -90,9 +103,6 @@ public class ProductViewModel : BaseViewModel
         }
     }
 
-    /// <summary>
-    /// מציג את המחיר יחד עם המטבע מתוך נתוני המוצר (ולא מניח שהמחיר בשקלים).
-    /// </summary>
     public string PriceText => $"{Price.ToString("0.00", CultureInfo.InvariantCulture)} {Currency}";
 
     public string NewProductName
@@ -131,6 +141,18 @@ public class ProductViewModel : BaseViewModel
         }
     }
 
+    public string JsonText
+    {
+        get => _jsonText;
+        set
+        {
+            if (_jsonText == value) return;
+            _jsonText = value;
+            OnPropertyChanged();
+            _deserializeProductCommand.ChangeCanExecute();
+        }
+    }
+
     public string ResponseText
     {
         get => _responseText;
@@ -157,6 +179,9 @@ public class ProductViewModel : BaseViewModel
     public ICommand AddLocalProductCommand => _addLocalProductCommand;
     public ICommand ClearFormCommand => _clearFormCommand;
     public ICommand SelectProductCommand => _selectProductCommand;
+    public ICommand SerializeProductCommand => _serializeProductCommand;
+    public ICommand DeserializeProductCommand => _deserializeProductCommand;
+    public ICommand LoadSampleJsonWithExtraFieldsCommand => _loadSampleJsonWithExtraFieldsCommand;
 
     private bool CanLoadSampleProduct() => ProductId > 0 && !IsLoading;
 
@@ -209,9 +234,70 @@ public class ProductViewModel : BaseViewModel
 
         Products.Add(product);
         ApplyProductToDisplay(product);
-        StatusMessage = $"המוצר '{product.ProductName}' נוסף לרשימה המקומית (שלב 1 - ללא שרת).";
+        StatusMessage = $"המוצר '{product.ProductName}' נוסף לרשימה המקומית.";
         ResponseText = $"נוצר מוצר מקומי #{product.Id}: {product.ProductName} ({PriceText})";
         ExecuteClearForm();
+    }
+
+    private void ExecuteSerializeProduct()
+    {
+        ErrorMessage = string.Empty;
+        var currentProduct = new Product
+        {
+            Id = ProductId,
+            ProductName = ProductName,
+            Price = Price,
+            Currency = Currency
+        };
+
+        JsonText = JsonSerializer.Serialize(currentProduct, _jsonOptions);
+        StatusMessage = "בוצעה סריאליזציה (Serialize) של אובייקט Product למחרוזת JSON (ללא בקשת רשת).";
+        ResponseText = JsonText;
+    }
+
+    private bool CanDeserializeProduct() => !string.IsNullOrWhiteSpace(JsonText) && !IsLoading;
+
+    private void ExecuteDeserializeProduct()
+    {
+        ErrorMessage = string.Empty;
+        StatusMessage = string.Empty;
+
+        try
+        {
+            var product = JsonSerializer.Deserialize<Product>(JsonText, _jsonOptions);
+            if (product == null)
+            {
+                ErrorMessage = "תוצאת ה-Deserialize היא null — לא ניתן היה לבנות אובייקט Product.";
+                ResponseText = ErrorMessage;
+                return;
+            }
+
+            ApplyProductToDisplay(product);
+            StatusMessage = "בוצעה דה-סריאליזציה (Deserialize) בהצלחה! הנתונים הועתקו מה-JSON לאובייקט Product.";
+            ResponseText = $"אובייקט Product נבנה מ-JSON: Id={product.Id}, ProductName={product.ProductName}, Price={product.Price}, Currency={product.Currency}";
+        }
+        catch (JsonException ex)
+        {
+            ErrorMessage = $"שגיאת JSON (טקסט פגום או טיפוס לא תואם): {ex.Message}";
+            ResponseText = ErrorMessage;
+        }
+    }
+
+    private void ExecuteLoadSampleJsonWithExtraFields()
+    {
+        ErrorMessage = string.Empty;
+        JsonText = """
+        {
+          "id": 1,
+          "productName": "Wireless Bluetooth Headphones",
+          "description": "Over-ear headphones with noise cancellation.",
+          "category": "Electronics",
+          "price": 129.99,
+          "stock": 120,
+          "currency": "USD"
+        }
+        """;
+        StatusMessage = "נטען JSON לדוגמה הכולל שדות נוספים (description, category, stock) שיושמטו ב-Deserialize.";
     }
 
     private void ExecuteSelectProduct(Product? product)

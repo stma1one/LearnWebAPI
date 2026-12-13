@@ -16,9 +16,9 @@
 
 ---
 
-## ארכיטקטורה ותרשימי UML (מעודכן לשלב 1)
+## ארכיטקטורה ותרשימי UML (מעודכן לשלב 2)
 
-בשלב 1 האפליקציה בנויה מ־3 שכבות MVVM ללא תקשורת רשת (`Models`, `ViewModels`, `Views`):
+בשלב 2 מתווספת שכבת המרת JSON (`System.Text.Json`) בתוך `ProductViewModel`, עדיין ללא תיקיית `Services` וללא בקשות רשת:
 
 ```mermaid
 flowchart LR
@@ -64,6 +64,7 @@ classDiagram
 
 ---
 
-## אינדקס מדריכי השלבים (עד שלב 1)
+## אינדקס מדריכי השלבים (עד שלב 2)
 
 1. [שלב 1 — תשתית MVVM והכרת עולם ה-WebAPI](Guides/Stage-01-MVVM-Foundation-Guide.md)
+2. [שלב 2 — מהו JSON? (Serialize ו-Deserialize)](Guides/Stage-02-JSON-Serialization-Guide.md)

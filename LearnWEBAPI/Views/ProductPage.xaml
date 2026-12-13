@@ -6,7 +6,7 @@
              x:Class="LearnWebAPI.Views.ProductPage"
              x:DataType="vm:ProductViewModel"
              FlowDirection="RightToLeft"
-             Title="לימוד WebAPI - שלב 1 (MVVM)">
+             Title="לימוד WebAPI - שלב 2 (JSON)">
 
     <ScrollView>
         <VerticalStackLayout Padding="20" Spacing="16">
@@ -20,7 +20,7 @@
                            FontSize="20"
                            FontAttributes="Bold"
                            TextColor="White" />
-                    <Label Text="שלב 1 (main): תשתית MVVM — Models, ViewModels ו-Views (ללא Services)"
+                    <Label Text="שלב 2 (stage-02-json-serialization): המרת Product ל-JSON ובחזרה"
                            FontSize="13"
                            TextColor="#E0E7FF" />
                 </VerticalStackLayout>
@@ -52,46 +52,67 @@
                        FontSize="13" />
             </Border>
 
-            <!-- כרטיס תצוגת מוצר פעיל (תואם לסרטונים: ProductName ו-PriceText) -->
+            <!-- כרטיס תצוגת מוצר פעיל -->
             <Border StrokeShape="RoundRectangle 12"
                     Stroke="#CBD5E1"
                     BackgroundColor="White"
                     Padding="16">
                 <VerticalStackLayout Spacing="10">
-                    <Label Text="מוצר מוצג כעת"
+                    <Label Text="מוצר מוצג כעת (אובייקט Product בזיכרון)"
                            FontSize="16"
                            FontAttributes="Bold"
                            TextColor="#0F172A" />
 
                     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
-                        <Label Text="מזהה (Id):"
-                               VerticalOptions="Center"
-                               TextColor="#475569" />
-                        <Entry Grid.Column="1"
-                               AutomationId="ProductIdEntry"
-                               Keyboard="Numeric"
-                               Text="{Binding ProductId}" />
-                        <Button Grid.Column="2"
-                                AutomationId="LoadProductButton"
-                                Text="טען מוצר מקומי"
-                                Command="{Binding LoadSampleProductCommand}" />
+                        <Label Text="מזהה (Id):" VerticalOptions="Center" TextColor="#475569" />
+                        <Entry Grid.Column="1" AutomationId="ProductIdEntry" Keyboard="Numeric" Text="{Binding ProductId}" />
+                        <Button Grid.Column="2" AutomationId="LoadProductButton" Text="טען מקומי" Command="{Binding LoadSampleProductCommand}" />
                     </Grid>
 
                     <BoxView HeightRequest="1" Color="#E2E8F0" />
 
                     <Label Text="שם המוצר:" FontSize="12" TextColor="#64748B" />
-                    <Label AutomationId="ProductNameLabel"
-                           Text="{Binding ProductName}"
-                           FontSize="18"
-                           FontAttributes="Bold"
-                           TextColor="#0F172A" />
+                    <Label AutomationId="ProductNameLabel" Text="{Binding ProductName}" FontSize="18" FontAttributes="Bold" TextColor="#0F172A" />
 
                     <Label Text="מחיר ומטבע:" FontSize="12" TextColor="#64748B" />
-                    <Label AutomationId="PriceTextLabel"
-                           Text="{Binding PriceText}"
+                    <Label AutomationId="PriceTextLabel" Text="{Binding PriceText}" FontSize="16" FontAttributes="Bold" TextColor="{StaticResource Primary}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- מעבדת JSON: Serialize / Deserialize -->
+            <Border StrokeShape="RoundRectangle 12"
+                    Stroke="#6366F1"
+                    BackgroundColor="White"
+                    Padding="16">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="מעבדת JSON (System.Text.Json — ללא בקשת רשת)"
                            FontSize="16"
                            FontAttributes="Bold"
-                           TextColor="{StaticResource Primary}" />
+                           TextColor="#312E81" />
+
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                        <Button AutomationId="SerializeButton"
+                                Text="Serialize (אובייקט ← JSON)"
+                                Command="{Binding SerializeProductCommand}" />
+                        <Button Grid.Column="1"
+                                AutomationId="DeserializeButton"
+                                Text="Deserialize (JSON ← אובייקט)"
+                                BackgroundColor="#0D9488"
+                                Command="{Binding DeserializeProductCommand}" />
+                    </Grid>
+
+                    <Button AutomationId="LoadSampleJsonButton"
+                            Text="טען JSON לדוגמה עם שדות נוספים"
+                            BackgroundColor="#475569"
+                            Command="{Binding LoadSampleJsonWithExtraFieldsCommand}" />
+
+                    <Editor AutomationId="JsonTextEditor"
+                            Placeholder="טקסט JSON יופיע כאן (ניתן גם לערוך ידנית)..."
+                            Text="{Binding JsonText}"
+                            FlowDirection="LeftToRight"
+                            HeightRequest="150"
+                            AutoSize="TextChanges"
+                            FontSize="13" />
                 </VerticalStackLayout>
             </Border>
 
@@ -101,34 +122,21 @@
                     BackgroundColor="White"
                     Padding="16">
                 <VerticalStackLayout Spacing="10">
-                    <Label Text="הוספת מוצר מקומי (טופס מוכן לשלבי POST / PUT)"
+                    <Label Text="הוספת מוצר מקומי"
                            FontSize="16"
                            FontAttributes="Bold"
                            TextColor="#0F172A" />
 
-                    <Entry AutomationId="NewProductNameEntry"
-                           Placeholder="שם המוצר (למשל Smart Watch)"
-                           Text="{Binding NewProductName}" />
+                    <Entry AutomationId="NewProductNameEntry" Placeholder="שם המוצר" Text="{Binding NewProductName}" />
 
                     <Grid ColumnDefinitions="*,110" ColumnSpacing="10">
-                        <Entry AutomationId="NewPriceEntry"
-                               Placeholder="מחיר (למשל 199.90)"
-                               Keyboard="Numeric"
-                               Text="{Binding NewPriceText}" />
-                        <Entry Grid.Column="1"
-                               AutomationId="NewCurrencyEntry"
-                               Placeholder="מטבע"
-                               Text="{Binding NewCurrency}" />
+                        <Entry AutomationId="NewPriceEntry" Placeholder="מחיר" Keyboard="Numeric" Text="{Binding NewPriceText}" />
+                        <Entry Grid.Column="1" AutomationId="NewCurrencyEntry" Placeholder="מטבע" Text="{Binding NewCurrency}" />
                     </Grid>
 
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                        <Button AutomationId="AddProductButton"
-                                Text="הוסף לרשימה המקומית"
-                                Command="{Binding AddLocalProductCommand}" />
-                        <Button Grid.Column="1"
-                                Text="נקה"
-                                BackgroundColor="#64748B"
-                                Command="{Binding ClearFormCommand}" />
+                        <Button AutomationId="AddProductButton" Text="הוסף לרשימה המקומית" Command="{Binding AddLocalProductCommand}" />
+                        <Button Grid.Column="1" Text="נקה" BackgroundColor="#64748B" Command="{Binding ClearFormCommand}" />
                     </Grid>
                 </VerticalStackLayout>
             </Border>
@@ -139,42 +147,20 @@
                     BackgroundColor="White"
                     Padding="16">
                 <VerticalStackLayout Spacing="8">
-                    <Label Text="רשימת מוצרים בזיכרון המקומי"
-                           FontSize="16"
-                           FontAttributes="Bold"
-                           TextColor="#0F172A" />
-
-                    <CollectionView AutomationId="ProductsCollectionView"
-                                    ItemsSource="{Binding Products}"
-                                    SelectionMode="None">
+                    <Label Text="רשימת מוצרים בזיכרון המקומי" FontSize="16" FontAttributes="Bold" TextColor="#0F172A" />
+                    <CollectionView AutomationId="ProductsCollectionView" ItemsSource="{Binding Products}" SelectionMode="None">
                         <CollectionView.ItemTemplate>
                             <DataTemplate x:DataType="models:Product">
-                                <Border StrokeShape="RoundRectangle 8"
-                                        Stroke="#E2E8F0"
-                                        BackgroundColor="#F8FAFC"
-                                        Padding="12"
-                                        Margin="0,4">
+                                <Border StrokeShape="RoundRectangle 8" Stroke="#E2E8F0" BackgroundColor="#F8FAFC" Padding="12" Margin="0,4">
                                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
                                         <VerticalStackLayout Spacing="2">
-                                            <Label Text="{Binding ProductName}"
-                                                   FontAttributes="Bold"
-                                                   TextColor="#0F172A" />
-                                            <Label Text="{Binding Id, StringFormat='מזהה #{0}'}"
-                                                   FontSize="12"
-                                                   TextColor="#64748B" />
+                                            <Label Text="{Binding ProductName}" FontAttributes="Bold" TextColor="#0F172A" />
+                                            <Label Text="{Binding Id, StringFormat='מזהה #{0}'}" FontSize="12" TextColor="#64748B" />
                                         </VerticalStackLayout>
                                         <HorizontalStackLayout Grid.Column="1" Spacing="8" VerticalOptions="Center">
-                                            <Label Text="{Binding Price, StringFormat='{0:0.00}'}"
-                                                   FontAttributes="Bold"
-                                                   VerticalOptions="Center"
-                                                   TextColor="{StaticResource Primary}" />
-                                            <Label Text="{Binding Currency}"
-                                                   FontSize="12"
-                                                   VerticalOptions="Center"
-                                                   TextColor="#475569" />
-                                            <Button Text="בחר"
-                                                    FontSize="12"
-                                                    Padding="10,4"
+                                            <Label Text="{Binding Price, StringFormat='{0:0.00}'}" FontAttributes="Bold" VerticalOptions="Center" TextColor="{StaticResource Primary}" />
+                                            <Label Text="{Binding Currency}" FontSize="12" VerticalOptions="Center" TextColor="#475569" />
+                                            <Button Text="בחר" FontSize="12" Padding="10,4"
                                                     Command="{Binding Source={RelativeSource AncestorType={x:Type vm:ProductViewModel}}, Path=SelectProductCommand}"
                                                     CommandParameter="{Binding .}" />
                                         </HorizontalStackLayout>
@@ -186,21 +172,11 @@
                 </VerticalStackLayout>
             </Border>
 
-            <!-- תיבת פלט / תגובה -->
-            <Border StrokeShape="RoundRectangle 12"
-                    Stroke="#CBD5E1"
-                    BackgroundColor="#0F172A"
-                    Padding="14">
+            <!-- תיבת פלט -->
+            <Border StrokeShape="RoundRectangle 12" Stroke="#CBD5E1" BackgroundColor="#0F172A" Padding="14">
                 <VerticalStackLayout Spacing="6">
-                    <Label Text="פלט / ResponseText"
-                           FontSize="12"
-                           TextColor="#94A3B8" />
-                    <Label AutomationId="ResponseTextLabel"
-                           Text="{Binding ResponseText}"
-                           FlowDirection="LeftToRight"
-                           FontFamily="OpenSansRegular"
-                           FontSize="13"
-                           TextColor="#E2E8F0" />
+                    <Label Text="פלט / ResponseText" FontSize="12" TextColor="#94A3B8" />
+                    <Label AutomationId="ResponseTextLabel" Text="{Binding ResponseText}" FlowDirection="LeftToRight" FontSize="13" TextColor="#E2E8F0" />
                 </VerticalStackLayout>
             </Border>
 

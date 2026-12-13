@@ -14,3 +14,4 @@
 
 ## יומן שילוב כלי AI בבניית המאגר
 - **שלב 1 (`main`):** יצירת תשתית MVVM (`Product`, `BaseViewModel`, `ProductViewModel`, `ProductPage`), בדיקות יחידה `xunit.v3` ותיעוד שלב 1.
+- **שלב 2 (`stage-02-json-serialization`):** הוספת מעבדת JSON (`Serialize` / `Deserialize`), בדיקות `JsonSerializationTests` ומדריך שלב 2.

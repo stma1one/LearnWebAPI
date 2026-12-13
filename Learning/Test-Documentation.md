@@ -12,3 +12,12 @@
 | `ProductViewModelTests.cs` | `ProductViewModel` | `LoadSampleProductCommand_MissingId_SetsErrorMessage` | הצגת הודעת שגיאה ברורה כאשר המזהה לא קיים |
 | `ProductViewModelTests.cs` | `ProductViewModel` | `AddLocalProductCommand_CanExecute_ValidatesInputs` | וידוא ש־`CanExecute` חוסם קלט לא תקין ומאפשר הוספה בקלט תקין |
 | `ProductViewModelTests.cs` | `ProductViewModel` | `ProductName_Setter_RaisesPropertyChanged` | וידוא הפעלת אירוע `PropertyChanged` ב־Vanilla MVVM |
+
+## שלב 2 (`stage-02-json-serialization` — המרת JSON)
+
+| קובץ בדיקה | רכיב נבדק | תרחיש בדיקה | מטרת הבדיקה |
+| :--- | :--- | :--- | :--- |
+| `JsonSerializationTests.cs` | `ProductViewModel` | `SerializeProductCommand_ProducesCamelCaseJson` | אימות המרה ל־`camelCase` (`productName`) באמצעות `JsonSerializerDefaults.Web` |
+| `JsonSerializationTests.cs` | `ProductViewModel` | `DeserializeProductCommand_IgnoresExtraFieldsAndMatchesCaseInsensitive` | אימות התעלמות משדות נוספים והתאמת שמות ללא תלות ברישיות |
+| `JsonSerializationTests.cs` | `ProductViewModel` | `DeserializeProductCommand_MalformedJson_SetsErrorMessage` | אימות טיפול ב־`JsonException` בלי קריסה |
+| `JsonSerializationTests.cs` | `ProductViewModel` | `DeserializeProductCommand_EmptyJson_CannotExecute` | אימות ש־`CanExecute` מונע הפעלה על טקסט ריק |
