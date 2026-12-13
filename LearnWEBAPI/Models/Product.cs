@@ -1,16 +1,22 @@
+using System.Text.Json.Serialization;
+
 namespace LearnWebAPI.Models;
 
 /// <summary>
 /// מייצג מוצר בודד באפליקציה.
-/// ארבעת המאפיינים תואמים לשדות המוצגים בסדרת סרטוני ה-WebAPI (מבוסס על jsonmockapi.com).
+/// תגיות [JsonPropertyName] ממפות במפורש כל שדה JSON מהשרת למאפיין ה-C# המתאים.
 /// </summary>
 public class Product
 {
+    [JsonPropertyName("id")]
     public int Id { get; set; }
 
+    [JsonPropertyName("productName")]
     public string ProductName { get; set; } = string.Empty;
 
+    [JsonPropertyName("price")]
     public decimal Price { get; set; }
 
+    [JsonPropertyName("currency")]
     public string Currency { get; set; } = "USD";
 }
