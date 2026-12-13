@@ -41,11 +41,11 @@
 
 ---
 
-## הדמיה ויזואלית של מסך שלב 1
+## צילום מסך חי של שלב 1 (באמצעות MAUI DevFlow)
 
-*(מודל HTML ויזואלי להמחשת מבנה המסך בשלב 1)*
+*(צילום מסך אמיתי מהאפליקציה הפועלת בשלב 1)*
 
-![סקירת מסך ProductPage בשלב 1](../Images/Stage-01-MVVM-Foundation-overview.png)
+![צילום מסך חי של ProductPage בשלב 1](../Images/Stage-01-MVVM-Foundation-live.png)
 
 ---
 
@@ -57,16 +57,27 @@
 **קובץ:** `LearnWEBAPI/Models/Product.cs`
 
 ```csharp
+using System.Text.Json.Serialization;
+
 namespace LearnWebAPI.Models;
 
 public class Product
 {
+    [JsonPropertyName("id")]
     public int Id { get; set; }
+
+    [JsonPropertyName("productName")]
     public string ProductName { get; set; } = string.Empty;
+
+    [JsonPropertyName("price")]
     public decimal Price { get; set; }
+
+    [JsonPropertyName("currency")]
     public string Currency { get; set; } = "USD";
 }
 ```
+
+> **למה הוספנו `[JsonPropertyName("...")]`?** תגיות אלה (מתוך `System.Text.Json.Serialization`) מגדירות במפורש את שם השדה המדויק ב־JSON עבור כל מאפיין ב־C#, ומונעות טעויות מיפוי בעת מעבר ל־WebAPI.
 
 ---
 
@@ -132,8 +143,6 @@ private bool CanAddLocalProduct()
 
 **הסבר לפני קוד:**  
 ה־XAML משתמש ב־Compiled Bindings (`x:DataType="vm:ProductViewModel"`) לביצועים טובים יותר ולבדיקת שגיאות כבר בזמן הידור. שני ה־`Label` המרכזיים קשורים ל־`ProductName` ול־`PriceText`, בדיוק כפי שמוצג בסרטון. ברישום ה־DI ב־`MauiProgram.cs` אנו מפרידים למתודות הרחבה נקיות: `RegisterViewModels()` ו־`RegisterViews()`.
-
-![בלוק תצוגת מוצר פעיל](../Images/Stage-01-MVVM-Foundation-block2-product-display.png)
 
 **קובץ:** `LearnWEBAPI/Views/ProductPage.xaml` (מקטע ה־Binding המרכזי)
 
