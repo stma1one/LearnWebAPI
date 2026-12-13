@@ -1,4 +1,4 @@
-# שלב 5 (ענף `stage-05-http-put-delete`): פעולות עדכון ומחיקה — `PUT`, `DELETE` ובטיחות משתמש
+# שלב 5 (ענף `stage-05-http-put-delete`): פעולות עדכון ומחיקה — `PUT`, `DELETE` ושירות אישור (`DialogService`)
 
 > **סרטון מלווה (אופציונלי לגיבוי):** [WebAPI - פרק 05: פעולות עדכון ומחיקה](https://youtu.be/1epzfzE5fwQ)  
 > **ענף Git:** `stage-05-http-put-delete` — משלים את מעגל ה־CRUD המלא (`GET`, `POST`, `PUT`, `DELETE`), מוסיף `IDialogService` (`DisplayAlertAsync`) לאישור מחיקה, ומעדכן את הרשימה רק לאחר הצלחת השרת.
@@ -7,8 +7,12 @@
 
 ## המטרה והזרימה
 
-**מה תלמדו ותבנו בשלב זה:**  
-כיצד לעדכן מוצר קיים (`PUT products/{id}`) ולמחוק מוצר (`DELETE products/{id}`), מה ההבדל בין `PUT` ל־`POST` ובין `PUT` ל־`DELETE` מבחינת גוף הבקשה, מדוע חובה לבקש אישור לפני מחיקה, ומדוע לעולם לא מוחקים או מעדכנים פריט מהמסך לפני שהשרת אישר שהפעולה הצליחה.
+- **מה המשתמש מקבל:** יכולת מלאה לעדכן מוצר קיים (`PUT products/{id}`) ולמחוק מוצר (`DELETE products/{id}`) מול השרת, עם בקשת אישור לפני מחיקה ושמירת שלמות הרשימה במקרה של שגיאת שרת.
+- **הזרימה צעד אחר צעד:**
+  1. לעדכון (`PUT`): בוחרים מוצר, עורכים את השדות ולוחצים **"עדכן קיים (PUT)"** — `ProductApiService.UpdateProductAsync` שולח את המוצר המלא כ־JSON לכתובת `products/{id}`.
+  2. למחיקה (`DELETE`): לוחצים **"מחק מוצר (DELETE)"** — נפתח דיאלוג אישור (`DialogService.ConfirmAsync`). רק באישור המשתמש נשלחת `DeleteProductAsync(id)` ללא גוף בקשה.
+  3. רק לאחר הצלחת השרת המסך והרשימה `Products` מתעדכנים; בשגיאה (`404`/`500`) הרשימה נשארת שלמה.
+- **מה בונים בקוד:** `UpdateProductAsync` ו־`DeleteProductAsync` ב־`ProductApiService`, שירות `IDialogService` / `DialogService`, פקודות `UpdateProductCommand` ו־`DeleteProductCommand` ב־`ProductViewModel`, ובדיקות CRUD מלאות.
 
 ---
 
@@ -30,7 +34,7 @@ sequenceDiagram
     actor User as משתמש
     participant View as ProductPage (View)
     participant VM as ProductViewModel (ViewModel)
-    participant Dlg as DialogService (DisplayAlertAsync)
+    participant Dlg as DialogService (Service)
     participant Svc as ProductApiService (Service)
     participant API as fake.jsonmockapi.com (WebAPI)
 
@@ -56,20 +60,25 @@ sequenceDiagram
 
 ---
 
-## 4. מימוש `UpdateProductAsync`, `DeleteProductAsync` ו-`IDialogService`
+## 4. פירוק פעולות `PUT` ו-`DELETE` ב-`ProductApiService`
 
-**הסבר לפני קוד:**  
-- ב־**`PUT`**: הכתובת (`products/{id}`) מציינת *איזה* מוצר לעדכן, והגוף (`StringContent` עם המוצר המלא) מציין *מה* הוא צריך להיות.
-- ב־**`DELETE`**: אין צורך להכין נתונים להמרה ולכן אין `Serialize` ואין `StringContent` — רק `DeleteAsync($"products/{id}")`.
-- **אישור מחיקה ב־MVVM נקי:** במקום לקרוא ל־`DisplayAlertAsync` ישירות מתוך `ViewModel`, עוטפים אותו ב־`IDialogService` (`DialogService` רשום כ־Singleton ב־DI). כך ניתן לבדוק ביחידות (Unit Tests) גם את תרחיש האישור וגם את תרחיש הביטול.
+### מושגים חדשים והסבר לפני הקוד
+ב־`PUT` הכתובת (`products/{id}`) מציינת *איזה* מוצר לעדכן, והגוף (`StringContent` עם האובייקט המלא) מציין *מה* הוא צריך להיות. ב־`DELETE` הכתובת לבדה מספיקה, ולכן אין `Serialize` ואין גוף בקשה.
 
-**קובץ:** `LearnWEBAPI/Services/ProductApiService.cs`
+### פעולות שנוספו ל-`ProductApiService` (שלב 5)
+
+| רכיב (`Member`) | סוג (`Method`) | תפקיד במחלקה |
+| :--- | :--- | :--- |
+| `UpdateProductAsync(int id, Product)` | `Task<string>` | ממיר את המוצר המלא ל־JSON ושולח `PUT products/{id}` |
+| `DeleteProductAsync(int id)` | `Task<string>` | שולח `DELETE products/{id}` ללא גוף בקשה ומחזיר את הודעת השרת |
+
+### השינוי הקטן בקוד
 
 ```csharp
 public async Task<string> UpdateProductAsync(int id, Product product)
 {
     string json = JsonSerializer.Serialize(product, _jsonOptions);
-    using var content = new StringContent(json, Encoding.UTF8, "application/json");
+    using StringContent content = new StringContent(json, Encoding.UTF8, "application/json");
 
     HttpResponseMessage response = await _httpClient.PutAsync($"products/{id}", content);
     response.EnsureSuccessStatusCode();
@@ -81,6 +90,35 @@ public async Task<string> DeleteProductAsync(int id)
     HttpResponseMessage response = await _httpClient.DeleteAsync($"products/{id}");
     response.EnsureSuccessStatusCode();
     return await response.Content.ReadAsStringAsync();
+}
+```
+
+---
+
+## 5. פירוק שירות האישור `DialogService`
+
+### מושגים חדשים והסבר לפני הקוד
+מחיקה היא פעולה רגישה. כדי שנוכל להציג למשתמש חלון אישור (`DisplayAlertAsync` של .NET 10 MAUI) בלי לקשור את ה־ViewModel ישירות ל־UI, אנו יוצרים שירות `IDialogService` / `DialogService` הרשום כ־Singleton ב־DI.
+
+### שדות ופעולות ב-`DialogService`
+
+| רכיב (`Member`) | סוג (`Method`) | תפקיד במחלקה |
+| :--- | :--- | :--- |
+| `ConfirmAsync(title, message, accept, cancel)` | `Task<bool>` | מציג חלון אישור `DisplayAlertAsync` ומחזיר `true` אם המשתמש אישר |
+
+### השינוי הקטן בקוד
+
+```csharp
+bool confirmed = await _dialogService.ConfirmAsync(
+    "אישור מחיקה",
+    $"האם למחוק את המוצר #{idToDelete} ({nameToDelete})?",
+    "מחק",
+    "ביטול");
+
+if (!confirmed)
+{
+    StatusMessage = "המחיקה בוטלה על ידי המשתמש.";
+    return;
 }
 ```
 

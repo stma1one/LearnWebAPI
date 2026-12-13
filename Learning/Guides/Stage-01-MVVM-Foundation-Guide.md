@@ -8,13 +8,12 @@
 
 ## המטרה והזרימה
 
-**מה תלמדו ותבנו בשלב זה:**  
-מדריך זה נכתב בצורה עצמאית ומלאה (אינו מניח צפייה מוקדמת בסרטונים). בשלב 1 נבין כיצד אפליקציות סמארטפון מתקשרות עם שרתים מרוחקים (Client, Server, Web Service, API, REST ושיטות HTTP), ונבנה את שלוש השכבות הבסיסיות של MVVM ב-.NET MAUI — `Models`, `ViewModels` ו־`Views` — כדי שתשתית המסך תהיה נקייה ומוכנה לחיבור השירותים בשלבים הבאים.
-
-**זרימת העבודה בשלב 1 (לפני חיבור לשרת):**
-1. המשתמש מזין מזהה מוצר (`ProductId`) ולוחץ על **"טען מוצר מקומי"**, או בוחר מוצר מתוך `CollectionView`.
-2. ה־`ProductViewModel` מאתר את המוצר באוסף המקומי, מעדכן את `ProductName`, `Price`, `Currency` ו־`PriceText`, ומודיע למסך באמצעות `INotifyPropertyChanged`.
-3. המשתמש ממלא טופס מוצר חדש; תנאי `CanExecute` של `AddLocalProductCommand` מאפשר הפעלה רק כאשר הקלט תקין.
+- **מה המשתמש מקבל:** אפליקציית .NET MAUI עובדת ומעוצבת ב־RTL המציגה מוצר פעיל (`ProductName` ו־`PriceText`), רשימת מוצרים בזיכרון המקומי (`Products`), וטופס להוספת מוצר מקומי — כך שמבינים את הפרדת השכבות ב־MVVM לפני שכותבים שורה אחת של רשת.
+- **הזרימה צעד אחר צעד:**
+  1. המשתמש מזין מזהה מוצר (`ProductId`) ולוחץ על **"טען מוצר מקומי"**, או בוחר מוצר מתוך `CollectionView`.
+  2. `ProductViewModel` מאתר את האובייקט `Product` בזיכרון המקומי, מעדכן את `ProductName`, `Price`, `Currency` ו־`PriceText`, ומודיע למסך באמצעות `INotifyPropertyChanged`.
+  3. המשתמש ממלא שם, מחיר ומטבע בטופס; תנאי `CanExecute` של `AddLocalProductCommand` מאפשר לחיצה רק כאשר הקלט תקין.
+- **מה בונים בקוד:** `Models/Product.cs`, `ViewModels/BaseViewModel.cs`, `ViewModels/ProductViewModel.cs`, `Views/ProductPage.xaml`, רישום DI ב־`MauiProgram.cs`, ובדיקות `ProductViewModelTests.cs`.
 
 ---
 
@@ -22,11 +21,11 @@
 
 כאשר לוחצים על כפתור באפליקציה וכעבור רגע מופיעים על המסך שם מוצר ומחיר — המידע הזה בדרך כלל **אינו שמור בטלפון**. הוא מגיע משירות ברשת:
 
-- **Client (לקוח):** האפליקציה שלנו בטלפון. היא זו שיוזמת ושולחת בקשות לקבלת מידע או לביצוע פעולה.
-- **Server (שרת):** מחשב מרוחק שמאזין לבקשות, בודק הרשאות, מבצע חישובים או פונה למסד נתונים, ומחזיר תשובה.
-- **Web Service (שירות רשת):** שירות תוכנה שניתן לפנות אליו דרך האינטרנט באמצעות ממשק מוסכם. אותו שירות יכול לשרת במקביל אפליקציית Android, אפליקציית iOS, ואתר אינטרנט שכתובים בשפות שונות.
-- **API (Application Programming Interface):** "החוזה" שמגדיר מה מותר לבקש מהשירות, באיזו כתובת (URL), באיזו שיטה, ומה צפוי לחזור. איננו צריכים להכיר את הקוד הפנימי של השרת — רק את החוזה שלו. כשממשק כזה זמין דרך הרשת הוא נקרא **Web API**.
-- **REST:** סגנון תכנון מקובל ל־Web API שבו המידע מאורגן סביב **משאבים** (Resources) כמו `products` או `users`, וכל בקשה כוללת את כל המידע הדרוש להבנתה. למשל: `products/1` מזהה את המוצר הראשון, ו־`products?length=10` מבקש 10 מוצרים.
+- **Client (לקוח):** האפליקציה שלנו בטלפון, שיוזמת ושולחת בקשות לקבלת מידע או לביצוע פעולה.
+- **Server (שרת):** מחשב מרוחק שמקבל את הבקשה, בודק הרשאות, מבצע חישוב או פונה למסד נתונים, ומחזיר תשובה.
+- **Web Service (שירות רשת):** שירות תוכנה שניתן לפנות אליו דרך האינטרנט באמצעות ממשק מוסכם. אותו שירות יכול לשרת אפליקציות שונות שנכתבו בשפות שונות.
+- **API (Application Programming Interface):** החוזה שמגדיר מה מותר לבקש, איך שולחים את הבקשה ומה צפוי לחזור. כשממשק כזה זמין דרך הרשת הוא נקרא **Web API**.
+- **REST:** סגנון תכנון לממשקי Web API המארגן מידע סביב **משאבים** (Resources) כמו `products` או `users`.
 
 | שיטת HTTP | מטרת הפעולה | דוגמת כתובת מול `fake.jsonmockapi.com` |
 | :--- | :--- | :--- |
@@ -35,11 +34,11 @@
 | **`PUT`** | עדכון משאב קיים (שליחת האובייקט המלא) | `PUT /products/1` |
 | **`DELETE`** | מחיקת משאב | `DELETE /products/1` |
 
-> **הבדל חשוב בשירות התרגול:** עמוד התיעוד נמצא בכתובת `jsonmockapi.com/docs`, אך האפליקציה פונה לכתובת השירות עצמו: `https://fake.jsonmockapi.com`. בנוסף, זהו שירות לתרגול — פעולות שינוי (`POST`, `PUT`, `DELETE`) מדמות הצלחה אך אינן שומרות את הנתונים באופן קבוע.
+> **חשוב לדעת:** עמוד התיעוד נמצא בכתובת `jsonmockapi.com/docs`, אך האפליקציה פונה לכתובת השירות עצמו: `https://fake.jsonmockapi.com`. זהו שירות לתרגול — פעולות שינוי (`POST`, `PUT`, `DELETE`) מדמות הצלחה אך אינן שומרות נתונים באופן קבוע.
 
 ---
 
-## 2. חלוקת האחריות בשלב 1 (תרשים זרימה)
+## 2. תרשים זרימה וחלוקת אחריות בשלב 1
 
 ```mermaid
 sequenceDiagram
@@ -64,12 +63,24 @@ sequenceDiagram
 
 ---
 
-## 4. המודל `Product` ותגית `[JsonPropertyName]`
+## 4. פירוק המודל `Product`
 
-**הסבר לפני קוד:**  
-אובייקט C# חי בזיכרון של האפליקציה, אך בעתיד נעביר אותו דרך הרשת כטקסט JSON. כבר בשלב 1 אנו מגדירים את 4 המאפיינים של `Product` (`Id`, `ProductName`, `Price` מסוג `decimal` לדיוק כספי, ו־`Currency`) ומוסיפים לכל מאפיין את התגית `[JsonPropertyName("...")]` מתוך `System.Text.Json.Serialization`. תגית זו קובעת במפורש מהו שם השדה המדויק ב־JSON המתאים לכל מאפיין ב־C#.
+### מושגים חדשים והסבר לפני הקוד
+אובייקט C# חי בזיכרון של האפליקציה. כדי שבשלבים הבאים נוכל להעביר אותו מול השרת כ־JSON, אנו מוסיפים כבר כאן על כל מאפיין את התגית `[JsonPropertyName("...")]` מתוך `System.Text.Json.Serialization`. תגית זו קובעת במפורש את שם השדה ב־JSON עבור כל מאפיין ב־C#. את המחיר מגדירים בטיפוס `decimal` (ולא `double`) לשמירה על דיוק כספי.
 
-**קובץ:** `LearnWEBAPI/Models/Product.cs`
+### איפה הקוד שייך ולמה
+`LearnWEBAPI/Models/Product.cs` — שכבת ה־`Model` מייצגת את מבנה הנתונים הטהור של מוצר ללא לוגיקה עסקית וללא תצוגה.
+
+### שדות, תכונות ופעולות ב-`Product`
+
+| רכיב (`Member`) | סוג (`Property`) | תפקיד במחלקה |
+| :--- | :--- | :--- |
+| `Id` | `int` | מזהה ייחודי של המוצר (`[JsonPropertyName("id")]`) |
+| `ProductName` | `string` | שם המוצר (`[JsonPropertyName("productName")]`) |
+| `Price` | `decimal` | מחיר המוצר בדיוק עשרוני (`[JsonPropertyName("price")]`) |
+| `Currency` | `string` | קוד המטבע, למשל `"USD"` (`[JsonPropertyName("currency")]`) |
+
+### השינוי הקטן בקוד
 
 ```csharp
 using System.Text.Json.Serialization;
@@ -94,18 +105,99 @@ public class Product
 
 ---
 
-## 5. `BaseViewModel`, `ProductViewModel`, `ProductPage` ו-DI
+## 5. פירוק `BaseViewModel`
 
-**הסבר לפני קוד:**  
-- **`BaseViewModel`** מממש את `INotifyPropertyChanged` באופן מפורש (3 שורות ברורות בכל setter) ומנהל `IsLoading`, `ErrorMessage` ו־`StatusMessage`.
-- **`ProductViewModel`** חושף `ProductName`, `PriceText` (הלוקח את המטבע מהנתונים עצמם ולא מניח שקלים), `Products` (`ObservableCollection<Product>`) ופקודות `ICommand` עם `CanExecute`.
-- **`ProductPage.xaml`** קושר את פקדי התצוגה באמצעות Compiled Bindings (`x:DataType="vm:ProductViewModel"`).
-- **`MauiProgram.cs`** רושם את ה־ViewModel וה־View במתודות ההרחבה `RegisterViewModels()` ו־`RegisterViews()`.
+### מושגים חדשים והסבר לפני הקוד
+ב־MVVM, המסך (`View`) לא יודע להתעדכן לבד כשמשתנה ערך ב־C#. לשם כך מממשים את הממשק `INotifyPropertyChanged` ומפעילים את האירוע `PropertyChanged` בתוך כל setter (3 שורות מפורשות: בדיקה שהערך השתנה, שמירה בשדה, והפעלת `OnPropertyChanged()`).
+
+### איפה הקוד שייך ולמה
+`LearnWEBAPI/ViewModels/BaseViewModel.cs` — מחלקת אב המשותפת לכל ה־ViewModels כדי שלא נשכפל מימוש `INotifyPropertyChanged` ומצבי טעינה/שגיאה.
+
+### שדות, תכונות ופעולות ב-`BaseViewModel`
+
+| רכיב (`Member`) | סוג (`Field / Property / Method`) | תפקיד במחלקה |
+| :--- | :--- | :--- |
+| `_isLoading`, `_errorMessage`, `_statusMessage` | `Field` (`private`) | שדות גיבוי פרטיים השומרים את מצב הטעינה וההודעות |
+| `PropertyChanged` | `event PropertyChangedEventHandler?` | אירוע המודיע ל־XAML שמאפיין התעדכן |
+| `IsLoading` / `IsNotLoading` | `Property` (`bool`) | מציין אם מתבצעת פעולה ברקע (לחיבור ל־`ActivityIndicator`) |
+| `ErrorMessage` / `HasError` | `Property` (`string` / `bool`) | מחזיק הודעת שגיאה ידידותית ומתי להציגה |
+| `StatusMessage` / `HasStatus` | `Property` (`string` / `bool`) | מחזיק הודעת הצלחה/סטטוס ומתי להציגה |
+| `OnPropertyChanged(string?)` | `Method` (`protected`) | מפעיל את האירוע `PropertyChanged` עבור שם המאפיין שהשתנה |
+
+### השינוי הקטן בקוד
+
+```csharp
+public class BaseViewModel : INotifyPropertyChanged
+{
+    private bool _isLoading;
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    public bool IsLoading
+    {
+        get => _isLoading;
+        set
+        {
+            if (_isLoading == value) return;
+            _isLoading = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(IsNotLoading));
+        }
+    }
+
+    protected void OnPropertyChanged([CallerMemberName] string? propertyName = null)
+    {
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+    }
+}
+```
+
+---
+
+## 6. פירוק `ProductViewModel`
+
+### מושגים חדשים והסבר לפני הקוד
+ה־ViewModel מחזיק את הנתונים שהמסך מציג ואת הפקודות (`ICommand`) שהכפתורים מפעילים. שימו לב לשני כללים חשובים: `PriceText` משלב את המחיר עם `Currency` מתוך הנתונים עצמם (ולא מניח שקלים), ו־`CanExecute` שולט בזמינות הכפתורים ישירות מתוך ה־ViewModel.
+
+### איפה הקוד שייך ולמה
+`LearnWEBAPI/ViewModels/ProductViewModel.cs` — שכבת ה־`ViewModel` מתווכת בין המסך לנתונים, ללא תלות בפקדי XAML.
+
+### שדות, תכונות ופעולות ב-`ProductViewModel`
+
+| רכיב (`Member`) | סוג (`Property / Command / Method`) | תפקיד במחלקה |
+| :--- | :--- | :--- |
+| `Products` | `ObservableCollection<Product>` | אוסף המוצרים המוצג ב־`CollectionView` ומתעדכן אוטומטית |
+| `ProductId`, `ProductName`, `Price`, `Currency` | `Property` | שדות המוצר הפעיל המוצג בכרטיס הראשי |
+| `PriceText` | `Property` (`string`) | תצוגת מחיר + מטבע מפורמטת (`"129.99 USD"`) |
+| `NewProductName`, `NewPriceText`, `NewCurrency` | `Property` (`string`) | שדות הקלט של טופס הוספת המוצר המקומי |
+| `ResponseText` | `Property` (`string`) | פלט טקסט המציג את תוצאת הפעולה |
+| `LoadSampleProductCommand` | `ICommand` | טוען מוצר לפי `ProductId` מתוך `Products` |
+| `AddLocalProductCommand` | `ICommand` | מוסיף מוצר חדש ל־`Products` רק כש־`CanAddLocalProduct()` מחזיר `true` |
+| `SelectProductCommand` / `ClearFormCommand` | `ICommand` | בוחר מוצר מהרשימה או מנקה את הטופס |
+
+### השינוי הקטן בקוד
+
+```csharp
+public string PriceText => $"{Price.ToString("0.00", CultureInfo.InvariantCulture)} {Currency}";
+
+private void ExecuteLoadSampleProduct()
+{
+    ErrorMessage = string.Empty;
+    Product? product = Products.FirstOrDefault(p => p.Id == ProductId);
+    if (product == null)
+    {
+        ErrorMessage = $"לא נמצא מוצר מקומי עם מזהה {ProductId}.";
+        return;
+    }
+
+    ApplyProductToDisplay(product);
+    StatusMessage = $"המוצר #{product.Id} נטען מהרשימה המקומית.";
+}
+```
 
 ---
 
 ## אימות ובדיקות לשלב 1
 
 - `dotnet build` עובר עם 0 שגיאות ו־0 אזהרות.
-- ב־`LearnWebAPI.Tests/ProductViewModelTests.cs` מאומתים: עיצוב `PriceText`, טעינת מוצר קיים/חסר, תקינות `CanExecute` ו־`PropertyChanged`.
-- **נקודת ביקורת לתלמיד:** מה ההבדל בין Client ל־Server, ומדוע חשוב שלכל שכבה (`Model`, `ViewModel`, `View`) תהיה אחריות אחת ברורה?
+- ב־`LearnWebAPI.Tests/ProductViewModelTests.cs` מאומתים: `PriceText`, טעינת מוצר קיים/חסר, `CanExecute` ו־`PropertyChanged`.
+- **נקודת ביקורת לתלמיד:** מדוע הגדרנו `Price` כ־`decimal` ולא כ־`double`, ומדוע `ProductViewModel` אינו כולל עדיין `HttpClient` בשלב זה?

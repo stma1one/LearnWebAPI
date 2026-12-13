@@ -7,8 +7,13 @@
 
 ## המטרה והזרימה
 
-**מה תלמדו ותבנו בשלב זה:**  
-עד עכשיו רק קיבלנו מידע מהשרת (`GET`). כעת נהפוך את הכיוון ונשלח מוצר חדש מהאפליקציה אל השרת (`POST`). נלמד כיצד להכין גוף בקשה עם `StringContent`, מדוע מגדירים מחלקת תגובה נפרדת (`ProductResponse`), וכיצד להתמודד עם כל סוגי התקלות ברשת בלי לתקוע את ממשק המשתמש.
+- **מה המשתמש מקבל:** טופס יצירת מוצר השולח בקשת `HTTP POST` אמיתית אל `https://fake.jsonmockapi.com/products`, מציג את גוף התשובה הגולמי ב־`ResponseText`, וממיר אותו למחלקת התגובה `ProductResponse`.
+- **הזרימה צעד אחר צעד:**
+  1. המשתמש מזין שם מוצר, מחיר ומטבע; תנאי `CanExecute` מאפשר שליחה רק כשהקלט תקין.
+  2. `ProductApiService.CreateProductAsync` ממיר את `Product` ל־JSON (`Serialize`), עוטף ב־`StringContent` (`UTF-8`, `"application/json"`), ושולח `PostAsync("products", content)`.
+  3. לאחר `EnsureSuccessStatusCode()`, התשובה מוצגת ב־`ResponseText` ומתורגמת ל־`ProductResponse` באמצעות `ParseProductResponse`.
+  4. בכל כישלון (`401`, `404`, `500`, ניתוק רשת או `JsonException`) מוצגת הודעה ברורה וחיווי `IsLoading` נעצר תמיד ב־`finally`.
+- **מה בונים בקוד:** `Models/ProductResponse.cs`, הרחבת `IProductApiService` ו־`ProductApiService`, פקודת `CreateProductCommand` ב־`ProductViewModel`, ובדיקות `POST` ב־`ProductApiServiceTests.cs` ו־`ProductViewModelTests.cs`.
 
 ---
 
@@ -43,20 +48,25 @@ sequenceDiagram
 
 ---
 
-## 3. הכנת גוף הבקשה (`StringContent`) ושליחת `PostAsync`
+## 3. פירוק פעולות ה-`POST` ב-`ProductApiService`
 
-**הסבר לפני קוד:**  
-בבקשת `POST` אנו שולחים נתונים אל השרת, ולכן יש להפוך תחילה את אובייקט ה־`Product` למחרוזת JSON (`Serialize`), ולארוז אותה ב־`StringContent` עם שני פרטים קריטיים:
-1. **`Encoding.UTF8`** — קידוד הטקסט (תומך בעברית, אנגלית וכל התווים הבינלאומיים).
-2. **`"application/json"`** — כותרת `Content-Type` שאומרת לשרת שגוף הבקשה הוא JSON.
+### מושגים חדשים והסבר לפני הקוד
+בבקשת `POST` אנו שולחים נתונים אל השרת, ולכן יש להפוך את האובייקט למחרוזת JSON (`Serialize`) ולארוז אותה ב־`StringContent` עם קידוד `Encoding.UTF8` וסוג תוכן `"application/json"`. שימו לב שאנו מגדירים טיפוס מפורש (`StringContent content = new StringContent(...)`) לקריאות מלאה.
 
-**קובץ:** `LearnWEBAPI/Services/ProductApiService.cs`
+### שדות ופעולות שנוספו ל-`ProductApiService` (שלב 4)
+
+| רכיב (`Member`) | סוג (`Method`) | תפקיד במחלקה |
+| :--- | :--- | :--- |
+| `CreateProductAsync(Product)` | `Task<string>` | ממיר `Product` ל־JSON, אורז ב־`StringContent` ושולח `POST products` |
+| `ParseProductResponse(string)` | `ProductResponse?` | ממיר מחרוזת JSON שהוחזרה מהשרת לאובייקט `ProductResponse` |
+
+### השינוי הקטן בקוד
 
 ```csharp
 public async Task<string> CreateProductAsync(Product product)
 {
     string json = JsonSerializer.Serialize(product, _jsonOptions);
-    using var content = new StringContent(json, Encoding.UTF8, "application/json");
+    using StringContent content = new StringContent(json, Encoding.UTF8, "application/json");
 
     HttpResponseMessage response = await _httpClient.PostAsync("products", content);
     response.EnsureSuccessStatusCode();
@@ -66,15 +76,42 @@ public async Task<string> CreateProductAsync(Product product)
 
 ---
 
-## 4. מחלקת התגובה `ProductResponse`, שגיאות רשת ומתודות קיצור
+## 4. פירוק מחלקת התגובה `ProductResponse`
 
-- **למה צריך `ProductResponse`?** איננו מניחים שהשרת מחזיר תמיד את אותו המבנה בדיוק ששלחנו (למשל השרת עשוי להוסיף `id`, חותמת זמן או שדות אקראיים). מחלקת תגובה בנויה לפי מבנה ה־JSON שהשרת מחזיר, עם `[JsonPropertyName]` על כל שדה.
-- **קודי שגיאה נפוצים שצריך להכיר:**
-  - `401 Unauthorized` — חסרה הזדהות תקפה או פג תוקף האסימון.
-  - `404 Not Found` — הנתיב או המשאב המבוקש אינו קיים בשרת.
-  - `500 Internal Server Error` — תקלה פנימית בצד השרת.
-  - **חשוב:** `await` מאפשר המתנה אסינכרונית, אך אינו מבטיח שהבקשה הצליחה! לכן תמיד עוטפים ב־`try / catch / finally` ומכבים `IsLoading = false` ב־`finally`.
-- **מתודות קיצור (`System.Net.Http.Json`):** לאחר שמבינים את השלבים המפורשים, ניתן בקוד אמיתי להשתמש גם ב־`GetFromJsonAsync<Product>("products/1")` וב־`PostAsJsonAsync("products", product)`. הקוד מתקצר, אך אותם שלבי תקשורת והמרת JSON מתבצעים מתחת לפני השטח.
+### מושגים חדשים והסבר לפני הקוד
+איננו מניחים שהשרת מחזיר תמיד את אותו המבנה בדיוק ששלחנו. לכן מגדירים מחלקת תגובה נפרדת (`ProductResponse`) הבנויה לפי השדות שהשרת מחזיר, עם `[JsonPropertyName]` על כל מאפיין.
+
+### שדות ותכונות ב-`ProductResponse`
+
+| רכיב (`Member`) | סוג (`Property`) | תפקיד במחלקה |
+| :--- | :--- | :--- |
+| `Id` | `int` | המזהה שהשרת הקצה/החזיר (`[JsonPropertyName("id")]`) |
+| `ProductName` | `string` | שם המוצר שחזר בתשובת השרת (`[JsonPropertyName("productName")]`) |
+| `Price` | `decimal` | המחיר שחזר בתשובת השרת (`[JsonPropertyName("price")]`) |
+| `Currency` | `string` | המטבע שחזר בתשובת השרת (`[JsonPropertyName("currency")]`) |
+
+### השינוי הקטן בקוד
+
+```csharp
+using System.Text.Json.Serialization;
+
+public class ProductResponse
+{
+    [JsonPropertyName("id")]
+    public int Id { get; set; }
+
+    [JsonPropertyName("productName")]
+    public string ProductName { get; set; } = string.Empty;
+
+    [JsonPropertyName("price")]
+    public decimal Price { get; set; }
+
+    [JsonPropertyName("currency")]
+    public string Currency { get; set; } = string.Empty;
+}
+```
+
+> **שגיאות רשת ומתודות קיצור:** `await` אינו מבטיח שהבקשה הצליחה (`401`, `404`, `500`), ולכן תמיד עוטפים ב־`try / catch / finally`. לאחר שמבינים את שלושת השלבים המפורשים, ניתן בקוד מתקדם לקצר באמצעות `GetFromJsonAsync<Product>("products/1")` ו־`PostAsJsonAsync("products", product)`.
 
 ---
 
