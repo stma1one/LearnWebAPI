@@ -26,11 +26,11 @@
 
 ---
 
-## הדמיה ויזואלית של מסך שלב 3
+## צילום מסך חי של שלב 3 (באמצעות MAUI DevFlow)
 
-*(מודל HTML ויזואלי להמחשת מסך בקשת ה-GET בשלב 3)*
+*(צילום מסך אמיתי מהאפליקציה הפועלת לאחר ביצוע בקשת `GET products/1` חיה)*
 
-![סקירת מסך שלב 3 — HTTP GET](../Images/Stage-03-HTTP-GET-overview.png)
+![צילום מסך חי של שלב 3 — HTTP GET](../Images/Stage-03-HTTP-GET-live.png)
 
 ---
 
@@ -57,8 +57,6 @@ public static class APIConfig
 **הסבר לפני קוד:**  
 `HttpClient` מיועד לשימוש חוזר — לכן יוצרים אותו **פעם אחת בבנאי** של `ProductApiService`, מגדירים לו את `BaseAddress` מתוך `APIConfig` ואת כותרת `Accept: application/json`, ורושמים את השירות כ־**Singleton** ב־DI.  
 ב־`GetProductAsync(int id)` רואים בבירור את שלושת השלבים מהסרטון: בקשת רשת (`GetAsync`), בדיקת סטטוס (`EnsureSuccessStatusCode`), וקריאת הטקסט + `Deserialize` (השורה שבה הטקסט הופך לאובייקט C#!).
-
-![בלוק כרטיס HTTP GET](../Images/Stage-03-HTTP-GET-block2-get-card.png)
 
 **קובץ:** `LearnWEBAPI/Services/ProductApiService.cs`
 

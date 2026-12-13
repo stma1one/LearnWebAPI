@@ -52,3 +52,13 @@
 | `ProductViewModelTests.cs` | `ProductViewModel` | `DeleteProductAsync_WhenUserCancels_DoesNotCallApiOrModifyList` | וידוא שביטול בדיאלוג אינו שולח בקשת רשת |
 | `ProductViewModelTests.cs` | `ProductViewModel` | `DeleteProductAsync_WhenConfirmedAndSucceeds_RemovesItemFromList` | הסרת הפריט מהרשימה לאחר אישור והצלחת השרת |
 | `ProductViewModelTests.cs` | `ProductViewModel` | `DeleteProductAsync_WhenServerReturns404_KeepsListUnchangedAndSetsError` | השארת הרשימה ללא שינוי והצגת שגיאה בקוד `404` |
+
+## שלב 6 (`stage-06-auth-login` — התחברות משתמש, JWT ותגית `[JsonPropertyName("expires_in")]`)
+
+| קובץ בדיקה | רכיב נבדק | תרחיש בדיקה | מטרת הבדיקה |
+| :--- | :--- | :--- | :--- |
+| `AuthApiServiceTests.cs` | `AuthApiService` | `LoginAsync_ValidCredentials_MapsSnakeCaseExpiresInAndStoresToken` | אימות `POST auth/login`, מיפוי `expires_in` באמצעות `[JsonPropertyName]` ושמירת `CurrentToken` |
+| `AuthApiServiceTests.cs` | `AuthApiService` | `LoginAsync_Unauthorized401_ReturnsFailureAndClearsToken` | אימות טיפול בקוד `401 Unauthorized` וניקוי האסימון |
+| `LoginViewModelTests.cs` | `LoginViewModel` | `LoginAsync_Success_UpdatesTokenUserAndExpiresIn` | עדכון `IsLoggedIn`, `UserName`, `JwtToken` ו־`ExpiresInText` |
+| `LoginViewModelTests.cs` | `LoginViewModel` | `LoginAsync_InvalidCredentials_SetsErrorMessage` | הצגת הודעת שגיאה 401 ללא קריסה |
+| `LoginViewModelTests.cs` | `LoginViewModel` | `LoginCommand_InvalidEmail_CannotExecute` | וידוא ש־`CanExecute` חוסם אימייל לא תקין |

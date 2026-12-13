@@ -25,11 +25,11 @@
 
 ---
 
-## הדמיה ויזואלית של מסך שלב 4
+## צילום מסך חי של שלב 4 (באמצעות MAUI DevFlow)
 
-*(מודל HTML ויזואלי להמחשת טופס ה-POST ותיבת ה-ResponseText בשלב 4)*
+*(צילום מסך אמיתי מהאפליקציה הפועלת לאחר שליחת `POST products` חיה)*
 
-![סקירת מסך שלב 4 — HTTP POST](../Images/Stage-04-HTTP-POST-overview.png)
+![צילום מסך חי של שלב 4 — HTTP POST](../Images/Stage-04-HTTP-POST-live.png)
 
 ---
 
@@ -37,8 +37,6 @@
 
 **הסבר לפני קוד:**  
 בניגוד ל־`GET`, בקשת `POST` נושאת גוף בקשה (Body). אנו מבצעים `Serialize` לאובייקט `Product` למחרוזת JSON, ועוטפים אותו ב־`StringContent` עם קידוד `Encoding.UTF8` וסוג תוכן `"application/json"` כדי שהשרת יידע כיצד לפענח את הנתונים.
-
-![בלוק טופס HTTP POST](../Images/Stage-04-HTTP-POST-block2-post-form.png)
 
 **קובץ:** `LearnWEBAPI/Services/ProductApiService.cs`
 
@@ -65,11 +63,20 @@ public async Task<string> CreateProductAsync(Product product)
 **קובץ:** `LearnWEBAPI/Models/ProductResponse.cs`
 
 ```csharp
+using System.Text.Json.Serialization;
+
 public class ProductResponse
 {
+    [JsonPropertyName("id")]
     public int Id { get; set; }
+
+    [JsonPropertyName("productName")]
     public string ProductName { get; set; } = string.Empty;
+
+    [JsonPropertyName("price")]
     public decimal Price { get; set; }
+
+    [JsonPropertyName("currency")]
     public string Currency { get; set; } = string.Empty;
 }
 ```

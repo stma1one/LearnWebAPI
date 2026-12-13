@@ -38,11 +38,11 @@
 
 ---
 
-## הדמיה ויזואלית של מסך שלב 2
+## צילום מסך חי של שלב 2 (באמצעות MAUI DevFlow)
 
-*(מודל HTML ויזואלי להמחשת מעבדת ה-JSON בשלב 2)*
+*(צילום מסך אמיתי מהאפליקציה הפועלת לאחר לחיצה על Serialize)*
 
-![סקירת מסך שלב 2 — מעבדת JSON](../Images/Stage-02-JSON-Serialization-overview.png)
+![צילום מסך חי של שלב 2 — מעבדת JSON](../Images/Stage-02-JSON-Serialization-live.png)
 
 ---
 
@@ -68,8 +68,6 @@ private readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults
 
 **הסבר לפני קוד:**  
 בעת `Deserialize<Product>`, התוצאה עלולה להיות `null` (למשל עבור הטקסט `"null"`), וטקסט פגום או ערך מטיפוס לא מתאים (כמו מחרוזת במקום מספר בשדה `price`) יזרוק `JsonException`. לכן אנו עוטפים את ההמרה ב־`try / catch` ובודקים `if (product == null)` לפני עדכון המסך.
-
-![בלוק מעבדת JSON](../Images/Stage-02-JSON-Serialization-block3-json-lab.png)
 
 **קובץ:** `LearnWEBAPI/ViewModels/ProductViewModel.cs`
 

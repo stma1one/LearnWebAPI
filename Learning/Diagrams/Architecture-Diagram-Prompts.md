@@ -13,10 +13,11 @@
 flowchart TD
   AppShell(["AppShell (נקודת פתיחה וניווט)"])
   AppShell -->|"Shell Tab / Flyout"| ProductPage
+  AppShell -->|"Shell Tab / Flyout"| LoginPage
 ```
 
 ### פרומפט שמור ליצירת תרשים זרימת המסכים בעיצוב גרפי:
-> צור תרשים זרימת מסכים (Screen Flow Diagram) נקי וברור עבור אפליקציית .NET MAUI. מסך הפתיחה וההיררכיה הראשיים מנוהלים ב-`AppShell`, והמסכים בפרויקט הם: `ProductPage`. הצג חיצים ברורים למעברי הניווט (`Shell.Current.GoToAsync`) בין המסכים לפי מבנה ה-Mermaid שלעיל.
+> צור תרשים זרימת מסכים (Screen Flow Diagram) נקי וברור עבור אפליקציית .NET MAUI. מסך הפתיחה וההיררכיה הראשיים מנוהלים ב-`AppShell`, והמסכים בפרויקט הם: `LoginPage, ProductPage`. הצג חיצים ברורים למעברי הניווט (`Shell.Current.GoToAsync`) בין המסכים לפי מבנה ה-Mermaid שלעיל.
 
 ---
 
@@ -28,6 +29,21 @@ flowchart TD
 classDiagram
   direction TB
   class AppShell {
+  }
+  class AuthUser {
+    +int Id
+    +string Name
+    +string Email
+  }
+  class LoginRequest {
+    +string Email
+    +string Password
+  }
+  class LoginResponse {
+    +string Status
+    +string Token
+    +int ExpiresIn
+    +AuthUser? User
   }
   class Product {
     +int Id
@@ -43,8 +59,17 @@ classDiagram
   }
   class APIConfig {
   }
+  class AuthApiService {
+    +string? CurrentToken
+    +LoginAsync() Task~AuthLoginResult~
+    +Logout() void
+  }
   class DialogService {
     +ConfirmAsync() Task~bool~
+  }
+  class IAuthApiService {
+    <<interface>>
+    +AuthLoginResult() record
   }
   class IDialogService {
     <<interface>>
@@ -62,6 +87,9 @@ classDiagram
   }
   class BaseViewModel {
   }
+  class LoginViewModel {
+    +LoginAsync() Task
+  }
   class ProductViewModel {
     +ObservableCollection~Product~ Products
     +LoadProductFromApiAsync() Task
@@ -70,14 +98,21 @@ classDiagram
     +UpdateProductAsync() Task
     +DeleteProductAsync() Task
   }
+  class LoginPage {
+  }
   class ProductPage {
   }
+  IAuthApiService <|-- AuthApiService
   IDialogService <|-- DialogService
   IProductApiService <|-- ProductApiService
   INotifyPropertyChanged <|-- BaseViewModel
+  BaseViewModel <|-- LoginViewModel
+  LoginViewModel ..> IAuthApiService : DI
   BaseViewModel <|-- ProductViewModel
   ProductViewModel ..> IProductApiService : DI
   ProductViewModel ..> IDialogService : DI
+  ContentPage <|-- LoginPage
+  LoginPage ..> LoginViewModel : DI
   ContentPage <|-- ProductPage
   ProductPage ..> ProductViewModel : DI
 ```

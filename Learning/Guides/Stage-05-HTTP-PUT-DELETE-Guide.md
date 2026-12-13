@@ -38,11 +38,11 @@
 
 ---
 
-## הדמיה ויזואלית של מסך שלב 5
+## צילום מסך חי של שלב 5 (באמצעות MAUI DevFlow)
 
-*(מודל HTML ויזואלי להמחשת כפתורי CRUD המלאים ותשובת המחיקה בשלב 5)*
+*(צילום מסך אמיתי מהאפליקציה הפועלת לאחר ביצוע `PUT products/1` חי)*
 
-![סקירת מסך שלב 5 — HTTP PUT & DELETE](../Images/Stage-05-HTTP-PUT-DELETE-overview.png)
+![צילום מסך חי של שלב 5 — HTTP PUT & DELETE](../Images/Stage-05-HTTP-PUT-DELETE-live.png)
 
 ---
 
@@ -50,8 +50,6 @@
 
 **הסבר לפני קוד:**  
 שימו לב להבדל המרכזי בין `PUT` ל־`DELETE`: ב־`PUT` אנו שולחים את האובייקט המלא לאחר `Serialize` בתוך `StringContent` לנתיב `products/{id}`. ב־`DELETE` הכתובת לבדה (`products/{id}`) מספיקה כדי לציין מה למחוק — ולכן אין כלל `Serialize`!
-
-![בלוק פעולות CRUD](../Images/Stage-05-HTTP-PUT-DELETE-block2-crud-actions.png)
 
 **קובץ:** `LearnWEBAPI/Services/ProductApiService.cs`
 
