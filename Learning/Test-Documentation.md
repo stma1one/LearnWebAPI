@@ -62,3 +62,6 @@
 | `LoginViewModelTests.cs` | `LoginViewModel` | `LoginAsync_Success_UpdatesTokenUserAndExpiresIn` | עדכון `IsLoggedIn`, `UserName`, `JwtToken` ו־`ExpiresInText` |
 | `LoginViewModelTests.cs` | `LoginViewModel` | `LoginAsync_InvalidCredentials_SetsErrorMessage` | הצגת הודעת שגיאה 401 ללא קריסה |
 | `LoginViewModelTests.cs` | `LoginViewModel` | `LoginCommand_InvalidEmail_CannotExecute` | וידוא ש־`CanExecute` חוסם אימייל לא תקין |
+| `RegisterViewModelTests.cs` | `RegisterViewModel` | `RegisterCommand_MismatchedPasswords_CannotExecute` | וידוא ש־`CanExecute` חוסם סיסמאות לא תואמות |
+| `RegisterViewModelTests.cs` | `RegisterViewModel` | `RegisterAsync_ValidForm_SetsCreatedUserSummary` | יצירת משתמש והצגת פרטי `RegisterResponse` |
+| `RegisterViewModelTests.cs` | `AuthApiService` | `AuthApiService_RegisterAsync_SendsPostUsersAndMaps201Response` | אימות `POST /users` ומיפוי קוד `201 Created` |

@@ -1,71 +1,84 @@
-# שלב 3 (ענף `stage-03-http-get`): מהשרת למסך — `HttpClient`, `ProductApiService` ו-DI
+# שלב 3 (ענף `stage-03-http-get`): מהשרת למסך — `HttpClient`, `ProductApiService` ו-Singleton DI
 
-> **סרטון מלווה:** [WebAPI - פרק 03: מהשרת למסך](https://youtu.be/qiL5FlEBMN8)  
-> **תיעוד ה-API של הסדרה:** [תיעוד JSONMockAPI](https://jsonmockapi.com/docs/)  
-> **ענף Git:** `stage-03-http-get` (מוסיף לראשונה את תיקיית `Services/` עם `APIConfig`, `IProductApiService`, `ProductApiService` ורישום DI ב־`MauiProgram.cs`).
+> **סרטון מלווה (אופציונלי לגיבוי):** [WebAPI - פרק 03: מהשרת למסך](https://youtu.be/qiL5FlEBMN8)  
+> **תיעוד השירות:** [תיעוד JSONMockAPI](https://jsonmockapi.com/docs/)  
+> **ענף Git:** `stage-03-http-get` — מחליף את השירות המדומה בשירות רשת אמיתי (`ProductApiService` עם `HttpClient` ו־`APIConfig`) המבצע בקשות `HTTP GET` אמיתיות.
 
 ---
 
 ## המטרה והזרימה
 
-**מה המשתמש מקבל בשלב זה:**  
-לראשונה האפליקציה פונה בפועל לשרת `https://fake.jsonmockapi.com` באמצעות בקשת `HTTP GET`, מקבלת תשובת JSON אמיתית, ממירה אותה לאובייקט `Product` ומציגה את `ProductName` ו־`PriceText` על המסך — תוך הפרדה נקייה בין שכבת השירות לבין ה־ViewModel.
-
-**זרימת העבודה בשלב 3:**
-1. המשתמש מזין מזהה (`ProductId = 1`) ולוחץ על **"טען מהשרת (GET)"** (או על **"טען 10 מוצרים"** עבור `products?length=10`).
-2. `ProductViewModel` מפעיל `IsLoading = true` וקורא ל־`_productApiService.GetProductAsync(ProductId)`.
-3. `ProductApiService` מבצע 3 שלבים מפורשים: (א) שולח `GetAsync($"products/{id}")`, (ב) בודק הצלחה עם `EnsureSuccessStatusCode()`, (ג) קורא את הטקסט עם `ReadAsStringAsync()` ומבצע `JsonSerializer.Deserialize<Product>` עם `JsonSerializerDefaults.Web`.
-4. ה־ViewModel מעדכן את `ProductName` ו־`PriceText` (תוך שימוש ב־`Currency` מהנתונים) ומכבה `IsLoading = false` ב־`finally`.
-
-**מה נבנה בקוד בשלב 3:**
-- `Services/APIConfig.cs`: כתובת הבסיס המרכזית `https://fake.jsonmockapi.com/`.
-- `Services/IProductApiService.cs` ו־`Services/ProductApiService.cs`: לקוח `HttpClient` יחיד בבנאי + `GetProductAsync` ו־`GetProductsAsync`.
-- `MauiProgram.cs`: הוספת `RegisterServices()` ורישום `ProductApiService` כ־**Singleton**.
-- `ViewModels/ProductViewModel.cs`: הזרקת `IProductApiService` בבנאי ופקודות `GET` אסינכרוניות.
-- `LearnWebAPI.Tests/ProductApiServiceTests.cs` ו־`FakeProductApiService.cs`.
+**מה תלמדו ותבנו בשלב זה:**  
+כיצד בקשת `HTTP GET` בנויה בפועל (שיטה, כתובת, כותרות כמו `Accept: application/json`, קוד מצב `200 OK`, כותרת `Content-Type` וגוף תשובה), כיצד עובד `HttpClient` ב־.NET MAUI, מדוע רושמים את `ProductApiService` כ־**Singleton** ב־Dependency Injection, וכיצד שומרים על ממשק משתמש זורם באמצעות `async / await` ו־`IsLoading`.
 
 ---
 
-## צילום מסך חי של שלב 3 (באמצעות MAUI DevFlow)
+## 1. אנטומיה של בקשת HTTP GET ותשובת השרת
 
-*(צילום מסך אמיתי מהאפליקציה הפועלת לאחר ביצוע בקשת `GET products/1` חיה)*
+כאשר האפליקציה מבקשת את המוצר הראשון (`GET products/1`):
+- **הבקשה (Request):** כוללת שיטה (`GET`), כתובת (`https://fake.jsonmockapi.com/products/1`), וכותרות (`Accept: application/json` המציינת שאנו מצפים ל־JSON). בבקשת `GET` **אין גוף בקשה**.
+- **התשובה (Response):** חוזרת בתוך אובייקט `HttpResponseMessage` הכולל:
+  1. **קוד מצב (Status Code):** למשל `200 OK` להצלחה, `404 Not Found` כשהמוצר לא נמצא.
+  2. **כותרות (Headers):** למשל `Content-Type: application/json`.
+  3. **גוף התשובה (Body):** מחרוזת טקסט JSON — היא **עדיין לא** אובייקט `Product` עד שמבצעים `Deserialize`.
+
+---
+
+## 2. תרשים זרימה וחלוקת אחריות בבקשת GET
+
+| שכבה | אחריות מדויקת בבקשת GET | מה אסור לשכבה זו לעשות |
+| :--- | :--- | :--- |
+| **`View` (`ProductPage`)** | מציג `ProductName`, `PriceText`, `ActivityIndicator` ומפעיל `Command` | אסור לשלוח בקשות רשת או לפרש JSON בקובץ העמוד |
+| **`ViewModel` (`ProductViewModel`)** | מדליק/מכבה `IsLoading`, קורא ל־`IProductApiService`, מעדכן מאפיינים ומציג שגיאות | אסור ליצור `new HttpClient()` או `new ProductApiService()` |
+| **`Service` (`ProductApiService`)** | שולח `GetAsync`, בודק `EnsureSuccessStatusCode()`, קורא טקסט ומבצע `Deserialize` | אסור לגעת בפקדי UI או ב־`DisplayAlertAsync` |
+
+```mermaid
+sequenceDiagram
+    actor User as משתמש
+    participant View as ProductPage (View)
+    participant VM as ProductViewModel (ViewModel)
+    participant Svc as ProductApiService (Service)
+    participant API as fake.jsonmockapi.com (WebAPI)
+
+    User->>View: מזין Id=1 ולוחץ "טען (GET)"
+    View->>VM: LoadProductFromApiCommand
+    VM->>VM: IsLoading = true, ErrorMessage = ""
+    VM->>Svc: await GetProductAsync(1)
+    Svc->>API: HTTP GET /products/1 (Accept: application/json)
+    API-->>Svc: 200 OK + JSON String
+    Svc->>Svc: EnsureSuccessStatusCode() + ReadAsStringAsync() + Deserialize<Product>()
+    Svc-->>VM: מחזיר Product (Id=1, ProductName, Price, Currency)
+    VM->>VM: מעדכן ProductName, PriceText + finally { IsLoading = false }
+    VM-->>View: PropertyChanged מרענן את המסך
+```
+
+---
+
+## 3. צילום מסך חי של שלב 3 (MAUI DevFlow)
 
 ![צילום מסך חי של שלב 3 — HTTP GET](../Images/Stage-03-HTTP-GET-live.png)
 
 ---
 
-## צעד 1: מחלקת התצורה `APIConfig`
+## 4. `APIConfig`, `ProductApiService` ורישום Singleton ב-DI
 
 **הסבר לפני קוד:**  
-כדי שלא נפזר כתובות URL קשיחות במחלקות שונות, נרכז את כתובת הבסיס במחלקה סטטית אחת (`Services/APIConfig.cs`). שימו לב שזו כתובת השירות עצמו (`fake.jsonmockapi.com`) ולא כתובת עמוד התיעוד (`jsonmockapi.com/docs`).
-
-**קובץ:** `LearnWEBAPI/Services/APIConfig.cs`
-
-```csharp
-namespace LearnWebAPI.Services;
-
-public static class APIConfig
-{
-    public const string BaseUrl = "https://fake.jsonmockapi.com/";
-}
-```
-
----
-
-## צעד 2: בניית `ProductApiService` ו־3 השלבים של `GetProductAsync`
-
-**הסבר לפני קוד:**  
-`HttpClient` מיועד לשימוש חוזר — לכן יוצרים אותו **פעם אחת בבנאי** של `ProductApiService`, מגדירים לו את `BaseAddress` מתוך `APIConfig` ואת כותרת `Accept: application/json`, ורושמים את השירות כ־**Singleton** ב־DI.  
-ב־`GetProductAsync(int id)` רואים בבירור את שלושת השלבים מהסרטון: בקשת רשת (`GetAsync`), בדיקת סטטוס (`EnsureSuccessStatusCode`), וקריאת הטקסט + `Deserialize` (השורה שבה הטקסט הופך לאובייקט C#!).
+- **`APIConfig.BaseUrl`** מרכז את כתובת השרת במקום אחד (`https://fake.jsonmockapi.com/`).
+- **`HttpClient`** נוצר **פעם אחת בלבד בבנאי** של `ProductApiService` (ולא מחדש בכל בקשה כדי למנוע בזבוז חיבורי רשת).
+- רישום **`AddSingleton<IProductApiService, ProductApiService>()`** ב־`MauiProgram.cs` מבטיח שנוצר מופע אחד בלבד של השירות לכל האפליקציה, וה־DI מזריק אותו אוטומטית לבנאי של `ProductViewModel`.
 
 **קובץ:** `LearnWEBAPI/Services/ProductApiService.cs`
 
 ```csharp
 public async Task<Product?> GetProductAsync(int id)
 {
+    // שלב 1: בקשת רשת אסינכרונית (לא חוסמת את ממשק המשתמש)
     HttpResponseMessage response = await _httpClient.GetAsync($"products/{id}");
+
+    // שלב 2: אימות הצלחה (זורק HttpRequestException אם קוד המצב אינו 2xx)
     response.EnsureSuccessStatusCode();
 
+    // שלב 3: קריאת מחרוזת ה-JSON והמרתה לאובייקט Product
     string json = await response.Content.ReadAsStringAsync();
     return JsonSerializer.Deserialize<Product>(json, _jsonOptions);
 }
@@ -73,25 +86,7 @@ public async Task<Product?> GetProductAsync(int id)
 
 ---
 
-## צעד 3: רישום Singleton ב-DI (`MauiProgram.cs`) והזרקה ל-ViewModel
-
-**הסבר לפני קוד:**  
-`Dependency Injection` (DI) הוא מנגנון של .NET MAUI היוצר את האובייקטים ומספק אותם אוטומטית לבנאי של המחלקות שזקוקות להם. רישום `ProductApiService` כ־`Singleton` מבטיח מופע אחד בלבד של השירות ושל ה־`HttpClient` לכל חיי האפליקציה.
-
-**קובץ:** `LearnWEBAPI/MauiProgram.cs`
-
-```csharp
-private static MauiAppBuilder RegisterServices(this MauiAppBuilder builder)
-{
-    builder.Services.AddSingleton<IProductApiService, ProductApiService>();
-    return builder;
-}
-```
-
----
-
 ## אימות ובדיקות לשלב 3
 
-- **בדיקות שירות (`ProductApiServiceTests.cs`):** בודקות באמצעות `MockHttpMessageHandler` את הנתיבים `products/1` ו־`products?length=10`, פענוח JSON, וזריקת `HttpRequestException` בקוד `404`.
-- **בדיקות ViewModel (`ProductViewModelTests.cs`):** מאמתות הצלחה ושגיאת HTTP, כולל הבטחת איפוס `IsLoading = false`.
-- **נקודת ביקורת לתלמיד:** באיזו שורה בדיוק בתוך `GetProductAsync` הטקסט שהגיע מהשרת הופך לאובייקט `Product`? ולמה רשמנו את `ProductApiService` כ־`Singleton` ולא יצרנו `new HttpClient()` בכל לחיצה?
+- ב־`ProductApiServiceTests.cs` נבדקים `GetProductAsync(1)`, `GetProductsAsync(10)` וזריקת `HttpRequestException` בקוד `404` באמצעות `MockHttpMessageHandler`.
+- **נקודת ביקורת לתלמיד:** באיזו שורה הטקסט מהשרת הופך לאובייקט C#, ומדוע חובה לכבות `IsLoading = false` בתוך בלוק `finally`?

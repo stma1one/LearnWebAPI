@@ -47,16 +47,20 @@
                            Placeholder="Password123"
                            Text="{Binding Password}" />
 
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
                         <Button AutomationId="LoginButton"
-                                Text="התחבר (POST auth/login)"
+                                Text="התחבר עם JWT"
                                 Command="{Binding LoginCommand}" />
                         <Button Grid.Column="1"
-                                AutomationId="FillDemoButton"
-                                Text="מלא דוגמה"
-                                BackgroundColor="#475569"
-                                Command="{Binding FillDemoCredentialsCommand}" />
+                                AutomationId="SimpleLoginButton"
+                                Text="התחברות פשוטה"
+                                BackgroundColor="#0284C7"
+                                Command="{Binding SimpleLoginCommand}" />
                     </Grid>
+                    <Button AutomationId="FillDemoButton"
+                            Text="מלא פרטי דוגמה (user@example.com / Password123)"
+                            BackgroundColor="#475569"
+                            Command="{Binding FillDemoCredentialsCommand}" />
                 </VerticalStackLayout>
             </Border>
 

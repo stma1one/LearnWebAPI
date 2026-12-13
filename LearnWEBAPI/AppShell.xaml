@@ -16,6 +16,10 @@
             Title="התחברות (Login)"
             ContentTemplate="{DataTemplate views:LoginPage}"
             Route="LoginPage" />
+        <ShellContent
+            Title="הרשמה (Register)"
+            ContentTemplate="{DataTemplate views:RegisterPage}"
+            Route="RegisterPage" />
     </TabBar>
 
 </Shell>

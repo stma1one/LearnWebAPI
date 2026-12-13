@@ -48,6 +48,7 @@ public static class MauiProgram
     {
         builder.Services.AddTransient<ProductViewModel>();
         builder.Services.AddTransient<LoginViewModel>();
+        builder.Services.AddTransient<RegisterViewModel>();
         return builder;
     }
 
@@ -55,6 +56,7 @@ public static class MauiProgram
     {
         builder.Services.AddTransient<ProductPage>();
         builder.Services.AddTransient<LoginPage>();
+        builder.Services.AddTransient<RegisterPage>();
         return builder;
     }
 }

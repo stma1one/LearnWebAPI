@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:LearnWebAPI.ViewModels"
+             x:Class="LearnWebAPI.Views.RegisterPage"
+             x:DataType="vm:RegisterViewModel"
+             FlowDirection="RightToLeft"
+             Title="יצירת חשבון (Register)">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="16">
+
+            <Border StrokeShape="RoundRectangle 14" BackgroundColor="#0D9488" Padding="16">
+                <VerticalStackLayout Spacing="4">
+                    <Label Text="יצירת חשבון משתמש חדש (Register)" FontSize="20" FontAttributes="Bold" TextColor="White" />
+                    <Label Text="שלב 6: POST https://fake.jsonmockapi.com/users (HTTP 201 Created)" FontSize="13" TextColor="#CCFBF1" />
+                </VerticalStackLayout>
+            </Border>
+
+            <ActivityIndicator IsRunning="{Binding IsLoading}" IsVisible="{Binding IsLoading}" Color="#0D9488" HorizontalOptions="Center" />
+
+            <Border IsVisible="{Binding HasError}" StrokeShape="RoundRectangle 10" Stroke="#DC2626" BackgroundColor="#FEF2F2" Padding="12">
+                <Label Text="{Binding ErrorMessage}" TextColor="#991B1B" FontSize="13" />
+            </Border>
+
+            <Border IsVisible="{Binding HasStatus}" StrokeShape="RoundRectangle 10" Stroke="#16A34A" BackgroundColor="#F0FDF4" Padding="12">
+                <Label Text="{Binding StatusMessage}" TextColor="#166534" FontSize="13" />
+            </Border>
+
+            <Border StrokeShape="RoundRectangle 12" Stroke="#0D9488" BackgroundColor="White" Padding="16">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="פרטי משתמש חדש (RegisterRequest)" FontSize="16" FontAttributes="Bold" TextColor="#115E59" />
+
+                    <Label Text="שם מלא (name):" FontSize="12" TextColor="#475569" />
+                    <Entry AutomationId="RegisterNameEntry" Placeholder="Dana Cohen" Text="{Binding FullName}" />
+
+                    <Label Text="אימייל (email):" FontSize="12" TextColor="#475569" />
+                    <Entry AutomationId="RegisterEmailEntry" Keyboard="Email" Placeholder="dana@example.com" Text="{Binding Email}" />
+
+                    <Label Text="סיסמה (לפחות 6 תווים):" FontSize="12" TextColor="#475569" />
+                    <Entry AutomationId="RegisterPasswordEntry" IsPassword="True" Placeholder="Password123" Text="{Binding Password}" />
+
+                    <Label Text="אימות סיסמה:" FontSize="12" TextColor="#475569" />
+                    <Entry AutomationId="RegisterConfirmPasswordEntry" IsPassword="True" Placeholder="Password123" Text="{Binding ConfirmPassword}" />
+
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                        <Button AutomationId="RegisterButton" Text="צור חשבון (POST users)" BackgroundColor="#0D9488" Command="{Binding RegisterCommand}" />
+                        <Button Grid.Column="1" AutomationId="FillDemoUserButton" Text="מלא דוגמה" BackgroundColor="#475569" Command="{Binding FillDemoUserCommand}" />
+                        <Button Grid.Column="2" Text="נקה" BackgroundColor="#64748B" Command="{Binding ClearCommand}" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+
+            <Border IsVisible="{Binding HasCreatedUser}" StrokeShape="RoundRectangle 12" Stroke="#16A34A" BackgroundColor="White" Padding="14">
+                <VerticalStackLayout Spacing="4">
+                    <Label Text="פרטי החשבון שנוצר (RegisterResponse)" FontSize="15" FontAttributes="Bold" TextColor="#166534" />
+                    <Label AutomationId="CreatedUserLabel" Text="{Binding CreatedUserSummary}" FontSize="14" TextColor="#0F172A" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border StrokeShape="RoundRectangle 12" Stroke="#CBD5E1" BackgroundColor="#0F172A" Padding="14">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="תשובת השרת הגולמית (ResponseText)" FontSize="12" TextColor="#94A3B8" />
+                    <Label AutomationId="RegisterResponseTextLabel" Text="{Binding ResponseText}" FlowDirection="LeftToRight" FontSize="11.5" TextColor="#A5F3FC" />
+                </VerticalStackLayout>
+            </Border>
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

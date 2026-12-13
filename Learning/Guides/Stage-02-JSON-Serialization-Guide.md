@@ -1,112 +1,105 @@
-# שלב 2 (ענף `stage-02-json-serialization`): מהו JSON? — Serialize ו-Deserialize
+# שלב 2 (ענף `stage-02-json-serialization`): מהו JSON? — `MockProductApiService` ו-Separation of Concerns
 
-> **סרטון מלווה:** [WebAPI - פרק 02: מהו JSON?](https://youtu.be/yut5P8Uh8HM)  
-> **תיעוד ה-API של הסדרה:** [תיעוד JSONMockAPI](https://jsonmockapi.com/docs/)  
-> **ענף Git:** `stage-02-json-serialization` (מתבסס על `main`, מוסיף המרת JSON בלבד — עדיין ללא `HttpClient` וללא בקשת רשת).
+> **סרטון מלווה (אופציונלי לגיבוי):** [WebAPI - פרק 02: מהו JSON?](https://youtu.be/yut5P8Uh8HM)  
+> **ענף Git:** `stage-02-json-serialization` — מוסיף את `IProductApiService` ו־`MockProductApiService` המדמה עבודה מול WebService (JSON ↔ C#) **ללא `HttpClient`**, תוך שמירה מלאה על Separation of Concerns.
 
 ---
 
 ## המטרה והזרימה
 
-**מה המשתמש מקבל בשלב זה:**  
-"מעבדת JSON" אינטראקטיבית ישירות בתוך `ProductPage`, המאפשרת להמיר את אובייקט ה־`Product` שבאפליקציה למחרוזת JSON (`Serialize`), לערוך את ה־JSON או לטעון JSON עם שדות נוספים, ולהמיר אותו בחזרה לאובייקט C# (`Deserialize`) — כדי להבין לעומק את מעגל ההמרה לפני שליחת בקשת הרשת הראשונה.
+**מה תלמדו ותבנו בשלב זה:**  
+מדריך זה מסביר מאפס מדוע מערכות שונות זקוקות לפורמט טקסט משותף (**JSON**), מהם חוקי הכתיב של JSON, מה ההבדל בין **Serialize** ל־**Deserialize**, ומדוע **אסור** לבצע סריאליזציה בתוך ה־`ViewModel` — אלא להפריד אותה למחלקת שירות ייעודית (`MockProductApiService`) המוזרקת באמצעות DI.
 
 **זרימת העבודה בשלב 2:**
-1. המשתמש לוחץ על `Serialize` כדי להפוך את אובייקט ה־`Product` שבאפליקציה לטקסט JSON בפורמט `camelCase`.
-2. המשתמש בוחן את ההתאמה בין `ProductName` (ב־C#) ל־`"productName"` (ב־JSON).
-3. המשתמש לוחץ על `טען JSON לדוגמה עם שדות נוספים` ולאחר מכן על `Deserialize`, ורואה כיצד שדות שאין להם מאפיין ב־`Product` (כגון `description` ו־`stock`) מושמטים אוטומטית.
-4. אם ה־JSON פגום או שטיפוס הערך אינו תואם, `JsonException` נתפס ומוצגת הודעת שגיאה ברורה מבלי שהאפליקציה תקרוס.
-
-**מה נבנה בקוד בשלב 2:**
-- הגדרות `JsonSerializerOptions(JsonSerializerDefaults.Web)` בתוך `ViewModels/ProductViewModel.cs`.
-- פקודות `SerializeProductCommand`, `DeserializeProductCommand` (עם `CanExecute`) ו־`LoadSampleJsonWithExtraFieldsCommand`.
-- כרטיס מעבדת JSON ב־`Views/ProductPage.xaml`.
-- בדיקות יחידה חדשות ב־`LearnWebAPI.Tests/JsonSerializationTests.cs`.
+1. המשתמש לוחץ על `Serialize` או `Deserialize` או **"טען מוצר מקומי"** ב־`ProductPage`.
+2. `ProductViewModel` **אינו מכיר** את `JsonSerializer`! הוא פונה אך ורק אל ממשק השירות `IProductApiService`.
+3. `MockProductApiService` מדמה תשובת JSON שמגיעה משרת (כולל שדות נוספים כמו `description`, `category`, `stock`), מבצע `JsonSerializer.Serialize` / `Deserialize<Product>` עם `JsonSerializerDefaults.Web` ותגיות `[JsonPropertyName]`, ומחזיר ל־`ProductViewModel` אובייקט `Product` נקי.
+4. בשלב 3 נחליף את `MockProductApiService` בשירות האמיתי `ProductApiService` (עם `HttpClient`) — **בלי לשנות את עקרון העבודה של ה־ViewModel**!
 
 ---
 
-## הדימוי מהסרטון: פדרו, יינג, והשפה המשותפת
+## 1. למה צריך JSON? (הסבר מלא מאפס)
 
-כדי ששתי מערכות שונות (למשל אפליקציית C# ושרת בשפה אחרת) יוכלו להעביר נתונים, הן זקוקות לפורמט טקסט משותף:
+אובייקט C# חי בזיכרון של אפליקציית הטלפון, ואילו השרת עשוי להיות כתוב ב־Python, Node.js או Java. הם אינם יכולים לשתף ישירות אובייקט בזיכרון — לכן צריך "שפה משותפת" להעברת נתונים:
 
-| כיוון | פעולה ב-C# | משמעות |
-| :--- | :--- | :--- |
-| אובייקט C# ← טקסט JSON | `JsonSerializer.Serialize(product, _jsonOptions)` | המרת אובייקט בזיכרון למחרוזת טקסט שאפשר לשלוח או לשמור |
-| טקסט JSON ← אובייקט C# | `JsonSerializer.Deserialize<Product>(json, _jsonOptions)` | קריאת טקסט JSON ובניית אובייקט `Product` חדש עם אותם הערכים |
-
-> **כללי JSON חיוניים:** שמות מאפיינים ומחרוזות במרכאות כפולות (`"productName"`), מספרים ללא מרכאות (`129.99`), פסיקים מפרידים ואין פסיק אחרי המאפיין האחרון, `{ }` מייצגים אובייקט ו־`[ ]` מייצגים מערך.
+- **הדימוי מהמועדון הבינלאומי:** פדרו (הלקוח — Client) מדבר ספרדית, ויינג (השרת — Server) מדברת יפנית. הנסיך והנסיכה מתרגמים דרך אנגלית (הפורמט המשותף באמצע):
+  - **Serialize (סריאליזציה):** המרה של אובייקט C# בזיכרון לטקסט JSON שניתן לשלוח או לשמור.
+  - **Deserialize (דה-סריאליזציה):** הכיוון ההפוך — קריאת טקסט JSON ובניית אובייקט C# עם אותם הערכים בדיוק.
+- **חוקי הכתיב של JSON (JavaScript Object Notation):**
+  1. שמות מאפיינים (מפתחות) ומחרוזות נכתבים תמיד ב**מרכאות כפולות** (`"productName": "Smart Watch"`).
+  2. מספרים נכתבים **ללא מרכאות** (`"price": 129.99`), וכך גם `true`, `false`, `null`.
+  3. פסיקים מפרידים בין מאפיינים, ו**אין פסיק אחרי המאפיין האחרון**.
+  4. `{ }` מייצגים **אובייקט יחיד** (`Product`), ו־`[ ]` מייצגים **מערך / רשימה** (`List<Product>`).
+  5. JSON מייצג נתונים בלבד — הוא **אינו** שולח בקשות רשת בעצמו!
+  6. שדות נוספים ב־JSON שאין להם מאפיין תואם במחלקה (כמו `"stock": 120`) **מושמטים אוטומטית** בזמן `Deserialize`.
 
 ---
 
-## צילום מסך חי של שלב 2 (באמצעות MAUI DevFlow)
+## 2. תרשים זרימה וחלוקת אחריות (Separation of Concerns)
 
-*(צילום מסך אמיתי מהאפליקציה הפועלת לאחר לחיצה על Serialize)*
+שימו לב: `ProductViewModel` אחראי **רק** על מצב המסך, פקודות והודעות למשתמש. כל הטיפול ב־JSON נמצא בתוך `MockProductApiService`:
+
+```mermaid
+sequenceDiagram
+    actor User as משתמש
+    participant View as ProductPage (View)
+    participant VM as ProductViewModel (ViewModel)
+    participant Svc as MockProductApiService (Service)
+
+    User->>View: לוחץ על "Deserialize" או "טען מוצר"
+    View->>VM: מפעיל Command
+    VM->>Svc: קורא ל-GetProductAsync(id) או DeserializeProduct(json)
+    Note over Svc: מדמה קבלת JSON מהשרת<br/>מריץ JsonSerializer.Deserialize עם [JsonPropertyName]
+    Svc-->>VM: מחזיר אובייקט Product (או זורק JsonException בקלט פגום)
+    VM-->>View: מעדכן ProductName, PriceText, StatusMessage / ErrorMessage
+```
+
+---
+
+## 3. צילום מסך חי של שלב 2 (MAUI DevFlow)
 
 ![צילום מסך חי של שלב 2 — מעבדת JSON](../Images/Stage-02-JSON-Serialization-live.png)
 
 ---
 
-## צעד 1: הגדרת `JsonSerializerOptions` עם `JsonSerializerDefaults.Web`
+## 4. מימוש `MockProductApiService` ורישום ב-DI
 
 **הסבר לפני קוד:**  
-ב־C# מקובל לכתוב שמות מאפיינים ב־`PascalCase` (למשל `ProductName`), בעוד ב־Web API וב־JSON מקובל `camelCase` (`productName`). במקום לכתוב התאמה ידנית לכל שדה, אנו מעבירים ל־`JsonSerializerOptions` את `JsonSerializerDefaults.Web`, אשר:
-1. ממיר מאפיינים ל־`camelCase` בזמן `Serialize`.
-2. מאפשר התאמת שמות בלי תלות באותיות גדולות/קטנות (`PropertyNameCaseInsensitive = true`) בזמן `Deserialize`.
+הגדרת `IProductApiService` ו־`MockProductApiService` בתיקיית `Services/` שומרת על Separation of Concerns: ה־ViewModel אינו מייבא כלל את `System.Text.Json`. ההגדרה `JsonSerializerDefaults.Web` מתאימה שמות ב־`camelCase` ובלי תלות באותיות גדולות/קטנות, ותגיות `[JsonPropertyName]` על `Product` מבטיחות מיפוי מפורש.
 
-**קובץ:** `LearnWEBAPI/ViewModels/ProductViewModel.cs`
+**קובץ:** `LearnWEBAPI/Services/MockProductApiService.cs` (מקטע מרכזי)
 
 ```csharp
-private readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults.Web)
+public class MockProductApiService : IProductApiService
 {
-    WriteIndented = true
-};
-```
-
----
-
-## צעד 2: מימוש `Serialize` ו-`Deserialize` עם בדיקת `null` ו-`JsonException`
-
-**הסבר לפני קוד:**  
-בעת `Deserialize<Product>`, התוצאה עלולה להיות `null` (למשל עבור הטקסט `"null"`), וטקסט פגום או ערך מטיפוס לא מתאים (כמו מחרוזת במקום מספר בשדה `price`) יזרוק `JsonException`. לכן אנו עוטפים את ההמרה ב־`try / catch` ובודקים `if (product == null)` לפני עדכון המסך.
-
-**קובץ:** `LearnWEBAPI/ViewModels/ProductViewModel.cs`
-
-```csharp
-private void ExecuteSerializeProduct()
-{
-    ErrorMessage = string.Empty;
-    var currentProduct = new Product
+    private readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults.Web)
     {
-        Id = ProductId,
-        ProductName = ProductName,
-        Price = Price,
-        Currency = Currency
+        WriteIndented = true
     };
 
-    JsonText = JsonSerializer.Serialize(currentProduct, _jsonOptions);
-    StatusMessage = "בוצעה סריאליזציה (Serialize) של אובייקט Product למחרוזת JSON (ללא בקשת רשת).";
-    ResponseText = JsonText;
+    public string SerializeProduct(Product product)
+        => JsonSerializer.Serialize(product, _jsonOptions);
+
+    public Product? DeserializeProduct(string json)
+        => string.IsNullOrWhiteSpace(json) ? null : JsonSerializer.Deserialize<Product>(json, _jsonOptions);
+
+    public async Task<Product?> GetProductAsync(int id)
+    {
+        await Task.Delay(120); // הדמיית השהיית שרת ללא HttpClient
+        return SimulatedServerResponses.TryGetValue(id, out string? simulatedJson)
+            ? DeserializeProduct(simulatedJson)
+            : null;
+    }
 }
+```
 
-private void ExecuteDeserializeProduct()
+**רישום ב-DI (`LearnWEBAPI/MauiProgram.cs`):**
+
+```csharp
+private static MauiAppBuilder RegisterServices(this MauiAppBuilder builder)
 {
-    ErrorMessage = string.Empty;
-    try
-    {
-        var product = JsonSerializer.Deserialize<Product>(JsonText, _jsonOptions);
-        if (product == null)
-        {
-            ErrorMessage = "תוצאת ה-Deserialize היא null — לא ניתן היה לבנות אובייקט Product.";
-            return;
-        }
-
-        ApplyProductToDisplay(product);
-        StatusMessage = "בוצעה דה-סריאליזציה (Deserialize) בהצלחה!";
-    }
-    catch (JsonException ex)
-    {
-        ErrorMessage = $"שגיאת JSON (טקסט פגום או טיפוס לא תואם): {ex.Message}";
-    }
+    builder.Services.AddSingleton<IProductApiService, MockProductApiService>();
+    return builder;
 }
 ```
 
@@ -114,5 +107,5 @@ private void ExecuteDeserializeProduct()
 
 ## אימות ובדיקות לשלב 2
 
-- **בדיקות יחידה (`LearnWebAPI.Tests/JsonSerializationTests.cs`):** מאמתות `camelCase` ב־`Serialize`, התעלמות משדות נוספים ב־`Deserialize`, תפיסת `JsonException` בקלט פגום, ו־`CanExecute` של `DeserializeProductCommand`.
-- **נקודת ביקורת לתלמיד:** האם `JsonSerializer.Serialize` שולח בקשת רשת לשרת? מה יקרה אם ב־JSON מהשרת יש שדה בשם `"stock": 120` שאינו קיים במחלקה `Product`?
+- ב־`LearnWebAPI.Tests/JsonSerializationTests.cs` נבדקים: `SerializeProduct` עם `[JsonPropertyName]`, התעלמות משדות נוספים ב־`DeserializeProduct`, זריקת `JsonException` על JSON פגום, והאצלת העבודה מ־`ProductViewModel` ל־`MockProductApiService`.
+- **נקודת ביקורת לתלמיד:** מדוע הוצאנו את `JsonSerializer` מתוך `ProductViewModel` אל `MockProductApiService`, ומה מרוויחים מכך כשעוברים לשלב 3?

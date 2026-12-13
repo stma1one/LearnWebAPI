@@ -21,6 +21,7 @@ public class LoginViewModel : BaseViewModel
     private string _responseText = "שלב 6: הזינו פרטי התחברות ולחצו על 'התחבר (POST auth/login)'.";
 
     private readonly Command _loginCommand;
+    private readonly Command _simpleLoginCommand;
     private readonly Command _fillDemoCredentialsCommand;
     private readonly Command _logoutCommand;
 
@@ -29,6 +30,7 @@ public class LoginViewModel : BaseViewModel
         _authApiService = authApiService;
 
         _loginCommand = new Command(async () => await LoginAsync(), CanLogin);
+        _simpleLoginCommand = new Command(async () => await SimpleLoginAsync(), CanLogin);
         _fillDemoCredentialsCommand = new Command(ExecuteFillDemoCredentials);
         _logoutCommand = new Command(ExecuteLogout, () => IsLoggedIn && !IsLoading);
     }
@@ -125,6 +127,7 @@ public class LoginViewModel : BaseViewModel
     }
 
     public ICommand LoginCommand => _loginCommand;
+    public ICommand SimpleLoginCommand => _simpleLoginCommand;
     public ICommand FillDemoCredentialsCommand => _fillDemoCredentialsCommand;
     public ICommand LogoutCommand => _logoutCommand;
 
@@ -179,6 +182,47 @@ public class LoginViewModel : BaseViewModel
         }
     }
 
+    public async Task SimpleLoginAsync()
+    {
+        if (!CanLogin()) return;
+
+        IsLoading = true;
+        RefreshCommands();
+        ErrorMessage = string.Empty;
+        StatusMessage = string.Empty;
+
+        try
+        {
+            AuthLoginResult result = await _authApiService.SimpleLoginAsync(Email, Password);
+            ResponseText = result.RawJson;
+
+            if (!result.IsSuccess || result.Data == null)
+            {
+                IsLoggedIn = false;
+                ErrorMessage = result.ErrorMessage;
+                return;
+            }
+
+            IsLoggedIn = true;
+            JwtToken = "(התחברות פשוטה — ללא JWT Token)";
+            UserName = result.Data.User?.Name ?? string.Empty;
+            UserEmail = result.Data.User?.Email ?? Email;
+            ExpiresInText = "ללא תוקף Token (אימות פשוט בלבד)";
+            StatusMessage = $"התחברות פשוטה הצליחה עבור {UserName} (ללא JWT).";
+        }
+        catch (HttpRequestException ex)
+        {
+            IsLoggedIn = false;
+            ErrorMessage = $"שגיאת רשת בהתחברות פשוטה: {ex.Message}";
+            ResponseText = ErrorMessage;
+        }
+        finally
+        {
+            IsLoading = false;
+            RefreshCommands();
+        }
+    }
+
     private void ExecuteFillDemoCredentials()
     {
         Email = "user@example.com";
@@ -203,6 +247,7 @@ public class LoginViewModel : BaseViewModel
     private void RefreshCommands()
     {
         _loginCommand.ChangeCanExecute();
+        _simpleLoginCommand.ChangeCanExecute();
         _logoutCommand.ChangeCanExecute();
     }
 }

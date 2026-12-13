@@ -29,6 +29,12 @@ public class LoginViewModelTests
             return Task.FromResult(ResultToReturn);
         }
 
+        public Task<AuthLoginResult> SimpleLoginAsync(string usernameOrEmail, string password) =>
+            Task.FromResult(ResultToReturn);
+
+        public Task<AuthRegisterResult> RegisterAsync(RegisterRequest request) =>
+            Task.FromResult(new AuthRegisterResult(true, 201, new RegisterResponse { Id = 1, Name = request.Name, Email = request.Email }, "{}", string.Empty));
+
         public void Logout() => CurrentToken = null;
     }
 
