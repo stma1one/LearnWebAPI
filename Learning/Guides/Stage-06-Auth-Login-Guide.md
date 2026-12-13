@@ -175,7 +175,15 @@ public class LoginResponse
 | `RegisterAsync(RegisterRequest)` | `Method` (`Task<AuthRegisterResult>`) | שולח `POST users` וממפה את תשובת `201 Created` ל־`RegisterResponse` |
 | `Logout()` | `Method` (`void`) | מאפס את `CurrentToken` ל־`null` בעת התנתקות |
 
-### א. מימוש `LoginAsync` והסבר כל חלק בפעולה
+### א. מימוש `LoginAsync` והסבר מפורט של כל חלק בפעולה
+
+**הסבר מפורט של מה שקורה בקוד:**
+1. **בניית אובייקט הבקשה (`LoginRequest`):** אורזים את האימייל (לאחר `Trim()` להסרת רווחים מיותרים) ואת הסיסמה למודל אחד.
+2. **סריאליזציה ויצירת `StringContent`:** הופכים את האובייקט לטקסט JSON בעזרת `JsonSerializer.Serialize`, ועוטפים אותו ב־`StringContent` עם `Encoding.UTF8` וכותר `"application/json"`.
+3. **שליחת הבקשה וקריאת התשובה:** שולחים `PostAsync("auth/login", content)` וקוראים את הגוף הגולמי (`rawJson`) כדי שנוכל גם להציג אותו ב־`ResponseText` וגם לפענח אותו.
+4. **טיפול מפורש ב־`401 Unauthorized`:** בהתחברות לא זורקים חריגה כללית על `401` — מזהים אותו במפורש, מוחקים את `CurrentToken`, ומחזירים הודעה ידידותית למשתמש.
+5. **טיפול בשאר שגיאות HTTP:** אם חזר קוד שגיאה אחר (כגון `500`), מוחקים אסימון ומחזירים הודעת שגיאה עם מספר הקוד.
+6. **פענוח ואימות JWT:** ממירים את ה־JSON ל־`LoginResponse`, בודקים שהתקבל `Token` לא ריק, ושומרים אותו ב־`CurrentToken`.
 
 ```csharp
 public async Task<AuthLoginResult> LoginAsync(string email, string password)
@@ -226,10 +234,14 @@ public async Task<AuthLoginResult> LoginAsync(string email, string password)
 }
 ```
 
-### ב. מימוש `SimpleLoginAsync` (התחברות פשוטה ללא JWT) והסבר כל חלק
+### ב. מימוש `SimpleLoginAsync` (התחברות פשוטה ללא JWT) והסבר מפורט
 
-**הסבר לפני קוד:**  
-בהתחברות פשוטה אנו שולחים את שם המשתמש/האימייל והסיסמה לאימות מול השרת, אך **איננו שומרים JWT Token** (`Token = string.Empty`, `ExpiresIn = 0`, `CurrentToken = null`). מטרת הפעולה היא להמחיש לתלמיד את ההבדל בין אימות בסיסי שמחזיר רק פרטי משתמש לבין אימות מבוסס Token.
+**הסבר לפני קוד ופירוט כל חלק בפעולה:**  
+בהתחברות פשוטה אנו מדגימים מצב שבו האפליקציה מאמתת שם משתמש/אימייל וסיסמה מול השרת, אך **אינה מקבלת או שומרת JWT Token**. למה זה חשוב? כדי שתלמידים יבינו את ההבדל המעשי בקוד:
+1. **הכנת בקשת האימות ושליחתה:** בדומה ל־`LoginAsync`, ממירים `LoginRequest` ל־JSON ושולחים ל־`auth/login`.
+2. **בדיקת הצלחה:** אם הסטטוס אינו תקין (`!response.IsSuccessStatusCode`), מחזירים תוצאת כישלון עם הודעה ברורה.
+3. **בניית תשובה ללא אסימון (`Token = string.Empty`):** גם אם השרת החזיר נתונים, אנו יוצרים `LoginResponse` עם `Status = "simple-login-ok"`, `Token = string.Empty`, `ExpiresIn = 0`, ופרטי המשתמש (`AuthUser`) בלבד.
+4. **איפוס `CurrentToken = null`:** מבטיחים שאין שום אסימון JWT שמור בזיכרון, כך שהמערכת מתנהגת כהתחברות פשוטה בלבד.
 
 ```csharp
 public async Task<AuthLoginResult> SimpleLoginAsync(string usernameOrEmail, string password)
@@ -275,10 +287,14 @@ public async Task<AuthLoginResult> SimpleLoginAsync(string usernameOrEmail, stri
 }
 ```
 
-### ג. מימוש `RegisterAsync` (יצירת חשבון חדש ב-`POST /users`) והסבר כל חלק
+### ג. מימוש `RegisterAsync` (יצירת חשבון חדש ב-`POST /users`) והסבר מפורט
 
-**הסבר לפני קוד:**  
-פעולת ההרשמה שולחת `RegisterRequest` (`Name`, `Email`, `Password`) אל הנתיב `users`. כאשר השרת יוצר משתמש חדש, הוא מחזיר קוד **`201 Created`** וגוף JSON המומר ל־`RegisterResponse` (כולל ה־`Id` שהשרת יצר).
+**הסבר לפני קוד ופירוט כל חלק בפעולה:**  
+פעולת ההרשמה יוצרת משאב משתמש חדש בשרת:
+1. **הכנת גוף הבקשה:** ממירים את `RegisterRequest` (`Name`, `Email`, `Password`) למחרוזת JSON ואורזים ב־`StringContent`.
+2. **שליחת `POST users`:** פנייה לכתובת המשאב `users` בשיטת `POST` יוצרת משתמש חדש ומחזירה בדרך כלל קוד **`201 Created`**.
+3. **בדיקת שגיאות:** אם הבקשה נכשלה, מחזירים `AuthRegisterResult` עם `IsSuccess = false` וקוד השגיאה.
+4. **פענוח `RegisterResponse`:** ממירים את ה־JSON שחזר לאובייקט `RegisterResponse` המכיל את ה־`Id` וה־`Username` שהשרת יצר.
 
 ```csharp
 public async Task<AuthRegisterResult> RegisterAsync(RegisterRequest request)
@@ -320,6 +336,12 @@ public async Task<AuthRegisterResult> RegisterAsync(RegisterRequest request)
 | `LogoutCommand` | `ICommand` | מוחק את האסימון ב־`AuthApiService` ומנקה את תצוגת המשתמש |
 | `CanLogin()` | `Method` (`bool`) | מוודא שהאפליקציה לא בטעינה, האימייל מכיל `@` והסיסמה אינה ריקה |
 
+**הסבר פעולות ה-`LoginViewModel`:**
+- **`CanLogin()`:** תנאי `CanExecute` המונע לחיצה על כפתורי ההתחברות בזמן טעינה (`!IsLoading`) או כאשר האימייל אינו מכיל `@` או הסיסמה ריקה.
+- **`LoginAsync()`:** מדליק `IsLoading = true`, קורא ל־`_authApiService.LoginAsync(Email, Password)`, מציג את ה־JSON הגולמי ב־`ResponseText`, ואם ההתחברות הצליחה מציג את `UserName`, `JwtToken` ו־`ExpiresInText`. בבלוק `finally` מכבה `IsLoading = false`.
+- **`SimpleLoginAsync()`:** קורא ל־`_authApiService.SimpleLoginAsync(Email, Password)`, מציג את פרטי המשתמש ומציין במפורש שהתחברות זו היא ללא JWT Token.
+- **`ExecuteLogout()`:** קורא ל־`_authApiService.Logout()`, מאפס את כל מאפייני המשתמש וה־Token במסך ומחזיר `IsLoggedIn = false`.
+
 ### שדות, תכונות ופעולות ב-`RegisterViewModel`
 
 | רכיב (`Member`) | סוג (`Property / Command / Method`) | תפקיד במחלקה |
@@ -328,6 +350,10 @@ public async Task<AuthRegisterResult> RegisterAsync(RegisterRequest request)
 | `CreatedUserSummary` / `HasCreatedUser` | `Property` (`string` / `bool`) | מציג סיכום של החשבון שנוצר (`#id — Name (Email)`) |
 | `RegisterCommand` | `ICommand` | מפעיל `RegisterAsync()` רק כש־`CanRegister()` מתקיים |
 | `CanRegister()` | `Method` (`bool`) | מוודא שכל השדות מלאים, אורך הסיסמה לפחות 6 תווים, ו־`Password == ConfirmPassword` |
+
+**הסבר פעולות ה-`RegisterViewModel`:**
+- **`CanRegister()`:** מונע שליחה לשרת אם אחד השדות ריק, אם האימייל אינו תקין, אם הסיסמה קצרה מ־6 תווים, או אם הסיסמה ואימות הסיסמה אינם זהים.
+- **`RegisterAsync()`:** בונה `RegisterRequest`, קורא ל־`_authApiService.RegisterAsync(request)`, מציג את התשובה הגולמית ב־`ResponseText`, ומעדכן את `CreatedUserSummary` עם מזהה המשתמש החדש שחזר מהשרת.
 
 ---
 
