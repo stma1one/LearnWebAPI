@@ -83,6 +83,7 @@ classDiagram
     +LoginAsync() Task~AuthLoginResult~
     +SimpleLoginAsync() Task~AuthLoginResult~
     +RegisterAsync() Task~AuthRegisterResult~
+    +GetStoredTokenAsync() Task~string?~
     +Logout() void
   }
   class DialogService {
@@ -107,6 +108,9 @@ classDiagram
   class IProductApiService {
     <<interface>>
   }
+  class ITokenStorageService {
+    <<interface>>
+  }
   class ProductApiService {
     +GetProductAsync() Task~Product?~
     +GetProductsAsync() Task~List~Product~~
@@ -114,6 +118,11 @@ classDiagram
     +UpdateProductAsync() Task~string~
     +DeleteProductAsync() Task~string~
     +ParseProductResponse() ProductResponse?
+  }
+  class SecureTokenStorageService {
+    +SaveTokenAsync() Task
+    +GetTokenAsync() Task~string?~
+    +ClearToken() void
   }
   class BaseViewModel {
   }
@@ -146,9 +155,12 @@ classDiagram
   class RegisterPage {
   }
   IAuthApiService <|-- AuthApiService
+  AuthApiService ..> ITokenStorageService : DI
   IDialogService <|-- DialogService
   IImageUploadService <|-- ImageUploadService
   IProductApiService <|-- ProductApiService
+  ProductApiService ..> ITokenStorageService : DI
+  ITokenStorageService <|-- SecureTokenStorageService
   INotifyPropertyChanged <|-- BaseViewModel
   BaseViewModel <|-- ImageUploadViewModel
   ImageUploadViewModel ..> IImageUploadService : DI

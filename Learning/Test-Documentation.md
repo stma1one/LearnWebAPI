@@ -57,7 +57,8 @@
 
 | קובץ בדיקה | רכיב נבדק | תרחיש בדיקה | מטרת הבדיקה |
 | :--- | :--- | :--- | :--- |
-| `AuthApiServiceTests.cs` | `AuthApiService` | `LoginAsync_ValidCredentials_MapsSnakeCaseExpiresInAndStoresToken` | אימות `POST auth/login`, מיפוי `expires_in` באמצעות `[JsonPropertyName]` ושמירת `CurrentToken` |
+| `AuthApiServiceTests.cs` | `AuthApiService` | `LoginAsync_ValidCredentials_SavesTokenInStorageAndSetsCurrentToken` | אימות `POST auth/login`, שמירת ה־JWT ב־`ITokenStorageService` (`SecureStorage`) וניקויו ב־`Logout` |
+| `ProductApiServiceTests.cs` | `ProductApiService` | `GetProductAsync_ValidResponse_DeserializesProduct` | אימות שליפת Token מ־`ITokenStorageService` וצירוף `Authorization: Bearer` בבקשת `GET` |
 | `AuthApiServiceTests.cs` | `AuthApiService` | `LoginAsync_Unauthorized401_ReturnsFailureAndClearsToken` | אימות טיפול בקוד `401 Unauthorized` וניקוי האסימון |
 | `LoginViewModelTests.cs` | `LoginViewModel` | `LoginAsync_Success_UpdatesTokenUserAndExpiresIn` | עדכון `IsLoggedIn`, `UserName`, `JwtToken` ו־`ExpiresInText` |
 | `LoginViewModelTests.cs` | `LoginViewModel` | `LoginAsync_InvalidCredentials_SetsErrorMessage` | הצגת הודעת שגיאה 401 ללא קריסה |
