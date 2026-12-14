@@ -34,24 +34,24 @@
 ```mermaid
 sequenceDiagram
     actor User as משתמש
-    participant View as ImageUploadPage (View)
-    participant VM as ImageUploadViewModel (ViewModel)
-    participant Svc as ImageUploadService (Service)
-    participant API as Upload Endpoint (WebAPI)
+    participant View as View<br/>ImageUploadPage
+    participant VM as ViewModel<br/>ImageUploadViewModel
+    participant Svc as Service<br/>ImageUploadService
+    participant API as WebAPI<br/>httpbin.org/post
 
-    User->>View: בוחר תמונה (PickImage / LoadSample)
-    View->>VM: PickImageCommand / LoadSampleImageCommand
-    VM->>Svc: await PickImageFromDeviceAsync() / LoadSampleImageAsync()
-    Svc-->>VM: ImageSelection (FileName, ContentType, Bytes)
-    VM-->>View: מציג תצוגה מקדימה (PreviewImage) ומאפשר UploadImageCommand
-    User->>View: מזין תיאור ולוחץ "שלח תמונה לשרת"
-    View->>VM: UploadImageCommand (IsLoading = true)
-    VM->>Svc: await UploadImageAsync(selectedImage, description)
-    Svc->>Svc: אורז StreamContent + StringContent בתוך MultipartFormDataContent
-    Svc->>API: HTTP POST (Content-Type: multipart/form-data)
-    API-->>Svc: 200 OK + JSON Response
-    Svc-->>VM: ImageUploadResult (IsSuccess, RawJson)
-    VM-->>View: מעדכן StatusMessage + ResponseText + finally { IsLoading = false }
+    User->>View: בוחר תמונה (Pick / Sample)
+    View->>VM: PickImageCommand
+    VM->>Svc: PickImageFromDeviceAsync()
+    Svc-->>VM: ImageSelection (Bytes)
+    VM-->>View: מציג תצוגה מקדימה
+    User->>View: מזין תיאור ולוחץ שלח
+    View->>VM: UploadImageCommand (IsLoading)
+    VM->>Svc: UploadImageAsync(image, desc)
+    Svc->>Svc: אורז MultipartFormDataContent
+    Svc->>API: POST multipart/form-data
+    API-->>Svc: 200 OK + JSON
+    Svc-->>VM: ImageUploadResult
+    VM-->>View: מעדכן Status + ResponseText
 ```
 
 ---

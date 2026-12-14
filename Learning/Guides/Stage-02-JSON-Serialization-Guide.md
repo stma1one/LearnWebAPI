@@ -37,16 +37,16 @@
 ```mermaid
 sequenceDiagram
     actor User as משתמש
-    participant View as ProductPage (View)
-    participant VM as ProductViewModel (ViewModel)
-    participant Svc as MockProductApiService (Service)
+    participant View as View<br/>ProductPage
+    participant VM as ViewModel<br/>ProductViewModel
+    participant Svc as Service<br/>MockProductApiService
 
-    User->>View: לוחץ על "Deserialize" או "טען מקומי"
+    User->>View: לוחץ Deserialize או טען מקומי
     View->>VM: מפעיל Command
-    VM->>Svc: קורא ל-GetProductAsync(id) או DeserializeProduct(json)
-    Note over Svc: מדמה קבלת JSON מהשרת<br/>מריץ JsonSerializer.Deserialize עם [JsonPropertyName]
-    Svc-->>VM: מחזיר אובייקט Product (או זורק JsonException בקלט פגום)
-    VM-->>View: מעדכן ProductName, PriceText, StatusMessage / ErrorMessage
+    VM->>Svc: GetProductAsync(id) / DeserializeProduct
+    Note over Svc: מדמה JSON משרת<br/>וממיר עם [JsonPropertyName]
+    Svc-->>VM: מחזיר Product נקי
+    VM-->>View: מעדכן ProductName ו-PriceText
 ```
 
 ---

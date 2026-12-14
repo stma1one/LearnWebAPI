@@ -22,9 +22,15 @@
 
 כל JWT מורכב מ־**3 חלקים המופרדים בשתי נקודות (`.`)**:
 
-```text
-eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9 . eyJzdWIiOiIxIiwibmFtZSI6Ik1vY2sgVXNlciIsImV4cCI6MTc5NzIwMTQwNn0 . N6f3_xO9E5f2II8XL7JkP4iQWqjvb8HtCPzlIZHs-_E
-|___________ חלק 1: Header __________| |___________________ חלק 2: Payload ___________________| |____________ חלק 3: Signature ____________|
+```mermaid
+flowchart TB
+    JWT["JWT Token = Header . Payload . Signature"]
+    JWT --> H["1. Header (כותרת)<br/>alg: HS256, typ: JWT<br/>קידוד Base64Url"]
+    JWT --> P["2. Payload (מטען / נתונים)<br/>sub, name, email, exp<br/>קידוד Base64Url בלבד — לא מוצפן!"]
+    JWT --> S["3. Signature (חתימה דיגיטלית)<br/>HMAC-SHA256(Header + Payload, SecretKey)<br/>מונע זיוף נתונים"]
+    style H fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    style P fill:#fef3c7,stroke:#d97706,color:#78350f
+    style S fill:#dcfce7,stroke:#16a34a,color:#14532d
 ```
 
 | חלק ב-JWT | מה יש בתוכו? | דוגמה מפוענחת | חשוב לזכור! |
@@ -69,42 +75,42 @@ _httpClient.DefaultRequestHeaders.Authorization =
 ```mermaid
 sequenceDiagram
     actor User as משתמש
-    participant View as LoginPage (View)
-    participant VM as LoginViewModel (ViewModel)
-    participant Svc as AuthApiService (Service)
-    participant API as fake.jsonmockapi.com (WebAPI)
+    participant View as View<br/>LoginPage
+    participant VM as ViewModel<br/>LoginViewModel
+    participant Svc as Service<br/>AuthApiService
+    participant API as WebAPI<br/>auth/login
 
-    User->>View: מזין email + password ולוחץ "התחבר עם JWT"
-    View->>VM: LoginCommand (CanExecute בודק @ וסיסמה)
-    VM->>Svc: await LoginAsync(email, password)
-    Svc->>API: HTTP POST /auth/login (LoginRequest JSON)
-    alt פרטים נכונים
-        API-->>Svc: 200 OK (status, token, expires_in, user)
-        Svc->>Svc: Deserialize<LoginResponse> ([JsonPropertyName("expires_in")]) + שומר CurrentToken
-        Svc-->>VM: AuthLoginResult (IsSuccess=true, Data)
-        VM-->>View: מציג Mock User, expires_in ו-JWT Token
-    else פרטים שגויים
+    User->>View: מזין email ו-password ולוחץ התחבר
+    View->>VM: LoginCommand (CanExecute)
+    VM->>Svc: LoginAsync(email, password)
+    Svc->>API: POST /auth/login (JSON)
+    alt פרטים נכונים (200 OK)
+        API-->>Svc: token, expires_in, user
+        Svc->>Svc: Deserialize + שומר CurrentToken
+        Svc-->>VM: AuthLoginResult (Success)
+        VM-->>View: מציג משתמש + JWT Token
+    else פרטים שגויים (401)
         API-->>Svc: 401 Unauthorized
-        Svc-->>VM: AuthLoginResult (IsSuccess=false, הודעת 401)
-        VM-->>View: מציג שגיאה ברורה ללא קריסה
+        Svc-->>VM: AuthLoginResult (שגיאת 401)
+        VM-->>View: מציג שגיאה ללא קריסה
     end
 ```
 
 ```mermaid
 sequenceDiagram
     actor User as משתמש
-    participant View as RegisterPage (View)
-    participant VM as RegisterViewModel (ViewModel)
-    participant Svc as AuthApiService (Service)
-    participant API as fake.jsonmockapi.com (WebAPI)
+    participant View as View<br/>RegisterPage
+    participant VM as ViewModel<br/>RegisterViewModel
+    participant Svc as Service<br/>AuthApiService
+    participant API as WebAPI<br/>users
 
-    User->>View: מזין שם, אימייל, סיסמה ואימות סיסמה ולוחץ "צור חשבון"
-    View->>VM: RegisterCommand (CanExecute בודק Password == ConfirmPassword)
-    VM->>Svc: await RegisterAsync(RegisterRequest)
-    Svc->>API: HTTP POST /users (RegisterRequest JSON)
-    API-->>Svc: 201 Created (RegisterResponse: id, name, email, username)
-    Svc-->>VM: AuthRegisterResult (IsSuccess=true, Data)
-    VM-->>View: מציג "נוצר משתמש #id" + ResponseText
+    User->>View: מזין שם, אימייל וסיסמה תואמת
+    View->>VM: RegisterCommand (CanExecute)
+    VM->>Svc: RegisterAsync(RegisterRequest)
+    Svc->>API: POST /users (JSON)
+    API-->>Svc: 201 Created (RegisterResponse)
+    Svc-->>VM: AuthRegisterResult (Success)
+    VM-->>View: מציג נוצר משתמש + ResponseText
 ```
 
 ---
