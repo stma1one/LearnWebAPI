@@ -41,12 +41,16 @@ public class ProductApiServiceTests
                 "application/json")
         });
 
-        var service = new ProductApiService(new HttpClient(handler) { BaseAddress = new Uri(APIConfig.BaseUrl) });
+        InMemoryTokenStorageService storage = new InMemoryTokenStorageService();
+        await storage.SaveTokenAsync("jwt.stored.123");
+        ProductApiService service = new ProductApiService(new HttpClient(handler) { BaseAddress = new Uri(APIConfig.BaseUrl) }, storage);
         var product = await service.GetProductAsync(1);
 
         Assert.NotNull(product);
         Assert.Equal("Wireless Bluetooth Headphones", product.ProductName);
         Assert.Equal("https://fake.jsonmockapi.com/products/1", handler.LastRequest?.RequestUri?.ToString());
+        Assert.Equal("Bearer", handler.LastRequest?.Headers.Authorization?.Scheme);
+        Assert.Equal("jwt.stored.123", handler.LastRequest?.Headers.Authorization?.Parameter);
     }
 
     [Fact]
@@ -57,7 +61,7 @@ public class ProductApiServiceTests
             Content = new StringContent("{\"id\":0,\"productName\":\"Smart Watch\",\"price\":299.9,\"currency\":\"USD\"}", Encoding.UTF8, "application/json")
         });
 
-        var service = new ProductApiService(new HttpClient(handler) { BaseAddress = new Uri(APIConfig.BaseUrl) });
+        var service = new ProductApiService(new HttpClient(handler) { BaseAddress = new Uri(APIConfig.BaseUrl) }, new InMemoryTokenStorageService());
         var raw = await service.CreateProductAsync(new Product { ProductName = "Smart Watch", Price = 299.90m, Currency = "USD" });
 
         Assert.Equal(HttpMethod.Post, handler.LastRequest?.Method);
@@ -73,7 +77,7 @@ public class ProductApiServiceTests
             Content = new StringContent("{\"id\":1,\"productName\":\"Updated Headphones\",\"price\":149.99,\"currency\":\"USD\"}", Encoding.UTF8, "application/json")
         });
 
-        var service = new ProductApiService(new HttpClient(handler) { BaseAddress = new Uri(APIConfig.BaseUrl) });
+        var service = new ProductApiService(new HttpClient(handler) { BaseAddress = new Uri(APIConfig.BaseUrl) }, new InMemoryTokenStorageService());
         var raw = await service.UpdateProductAsync(1, new Product { Id = 1, ProductName = "Updated Headphones", Price = 149.99m, Currency = "USD" });
 
         Assert.Equal(HttpMethod.Put, handler.LastRequest?.Method);
@@ -90,7 +94,7 @@ public class ProductApiServiceTests
             Content = new StringContent("{\"message\":\"Deleted Successfully\"}", Encoding.UTF8, "application/json")
         });
 
-        var service = new ProductApiService(new HttpClient(handler) { BaseAddress = new Uri(APIConfig.BaseUrl) });
+        var service = new ProductApiService(new HttpClient(handler) { BaseAddress = new Uri(APIConfig.BaseUrl) }, new InMemoryTokenStorageService());
         var raw = await service.DeleteProductAsync(1);
 
         Assert.Equal(HttpMethod.Delete, handler.LastRequest?.Method);

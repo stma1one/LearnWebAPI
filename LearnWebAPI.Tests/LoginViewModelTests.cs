@@ -35,6 +35,8 @@ public class LoginViewModelTests
         public Task<AuthRegisterResult> RegisterAsync(RegisterRequest request) =>
             Task.FromResult(new AuthRegisterResult(true, 201, new RegisterResponse { Id = 1, Name = request.Name, Email = request.Email }, "{}", string.Empty));
 
+        public Task<string?> GetStoredTokenAsync() => Task.FromResult(CurrentToken);
+
         public void Logout() => CurrentToken = null;
     }
 

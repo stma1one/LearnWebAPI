@@ -8,19 +8,19 @@ namespace LearnWebAPI.Services;
 
 /// <summary>
 /// שירות הזדהות והרשמה מול https://fake.jsonmockapi.com:
-/// 1. LoginAsync — התחברות מודרנית עם JWT Token (POST auth/login).
-/// 2. SimpleLoginAsync — התחברות פשוטה עם שם משתמש/אימייל וסיסמה ללא JWT (להשוואה פדגוגית).
-/// 3. RegisterAsync — יצירת משתמש חדש (POST users -> 201 Created).
+/// שומר את ה-JWT Token ב-SecureStorage דרך ITokenStorageService ומוחק אותו בהתנתקות.
 /// </summary>
 public class AuthApiService : IAuthApiService
 {
     private readonly HttpClient _httpClient;
+    private readonly ITokenStorageService _tokenStorage;
     private readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults.Web);
 
     public string? CurrentToken { get; private set; }
 
-    public AuthApiService()
+    public AuthApiService(ITokenStorageService tokenStorage)
     {
+        _tokenStorage = tokenStorage;
         _httpClient = new HttpClient
         {
             BaseAddress = new Uri(APIConfig.BaseUrl)
@@ -28,9 +28,10 @@ public class AuthApiService : IAuthApiService
         _httpClient.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
     }
 
-    public AuthApiService(HttpClient httpClient)
+    public AuthApiService(HttpClient httpClient, ITokenStorageService tokenStorage)
     {
         _httpClient = httpClient;
+        _tokenStorage = tokenStorage;
         if (_httpClient.BaseAddress == null)
         {
             _httpClient.BaseAddress = new Uri(APIConfig.BaseUrl);
@@ -39,21 +40,21 @@ public class AuthApiService : IAuthApiService
 
     public async Task<AuthLoginResult> LoginAsync(string email, string password)
     {
-        var payload = new LoginRequest
+        LoginRequest payload = new LoginRequest
         {
             Email = email.Trim(),
             Password = password
         };
 
         string json = JsonSerializer.Serialize(payload, _jsonOptions);
-        using var content = new StringContent(json, Encoding.UTF8, "application/json");
+        using StringContent content = new StringContent(json, Encoding.UTF8, "application/json");
 
         HttpResponseMessage response = await _httpClient.PostAsync("auth/login", content);
         string rawJson = await response.Content.ReadAsStringAsync();
 
         if (response.StatusCode == HttpStatusCode.Unauthorized)
         {
-            CurrentToken = null;
+            Logout();
             return new AuthLoginResult(
                 false,
                 (int)response.StatusCode,
@@ -64,7 +65,7 @@ public class AuthApiService : IAuthApiService
 
         if (!response.IsSuccessStatusCode)
         {
-            CurrentToken = null;
+            Logout();
             return new AuthLoginResult(
                 false,
                 (int)response.StatusCode,
@@ -76,7 +77,7 @@ public class AuthApiService : IAuthApiService
         LoginResponse? loginResponse = JsonSerializer.Deserialize<LoginResponse>(rawJson, _jsonOptions);
         if (loginResponse == null || string.IsNullOrWhiteSpace(loginResponse.Token))
         {
-            CurrentToken = null;
+            Logout();
             return new AuthLoginResult(
                 false,
                 (int)response.StatusCode,
@@ -86,23 +87,20 @@ public class AuthApiService : IAuthApiService
         }
 
         CurrentToken = loginResponse.Token;
+        await _tokenStorage.SaveTokenAsync(loginResponse.Token);
         return new AuthLoginResult(true, (int)response.StatusCode, loginResponse, rawJson, string.Empty);
     }
 
-    /// <summary>
-    /// הדגמת התחברות פשוטה (Simple Login) עם שם משתמש/אימייל וסיסמה בלבד — ללא JWT Token.
-    /// שולחת POST ל-auth/login או מאמתת מול פרטי המשתמש ומחזירה את פרטי המשתמש בלבד (ללא שמירת Token).
-    /// </summary>
     public async Task<AuthLoginResult> SimpleLoginAsync(string usernameOrEmail, string password)
     {
-        var payload = new LoginRequest
+        LoginRequest payload = new LoginRequest
         {
             Email = usernameOrEmail.Trim(),
             Password = password
         };
 
         string json = JsonSerializer.Serialize(payload, _jsonOptions);
-        using var content = new StringContent(json, Encoding.UTF8, "application/json");
+        using StringContent content = new StringContent(json, Encoding.UTF8, "application/json");
 
         HttpResponseMessage response = await _httpClient.PostAsync("auth/login", content);
         string rawJson = await response.Content.ReadAsStringAsync();
@@ -118,7 +116,7 @@ public class AuthApiService : IAuthApiService
         }
 
         LoginResponse? serverData = JsonSerializer.Deserialize<LoginResponse>(rawJson, _jsonOptions);
-        var simpleData = new LoginResponse
+        LoginResponse simpleData = new LoginResponse
         {
             Status = "simple-login-ok",
             Token = string.Empty,
@@ -126,17 +124,14 @@ public class AuthApiService : IAuthApiService
             User = serverData?.User ?? new AuthUser { Id = 1, Name = usernameOrEmail.Trim(), Email = usernameOrEmail.Trim() }
         };
 
-        CurrentToken = null;
+        Logout();
         return new AuthLoginResult(true, (int)response.StatusCode, simpleData, rawJson, string.Empty);
     }
 
-    /// <summary>
-    /// יצירת חשבון משתמש חדש באמצעות POST לנתיב users (מחזיר HTTP 201 Created).
-    /// </summary>
     public async Task<AuthRegisterResult> RegisterAsync(RegisterRequest request)
     {
         string json = JsonSerializer.Serialize(request, _jsonOptions);
-        using var content = new StringContent(json, Encoding.UTF8, "application/json");
+        using StringContent content = new StringContent(json, Encoding.UTF8, "application/json");
 
         HttpResponseMessage response = await _httpClient.PostAsync("users", content);
         string rawJson = await response.Content.ReadAsStringAsync();
@@ -155,8 +150,20 @@ public class AuthApiService : IAuthApiService
         return new AuthRegisterResult(true, (int)response.StatusCode, created, rawJson, string.Empty);
     }
 
+    public async Task<string?> GetStoredTokenAsync()
+    {
+        if (!string.IsNullOrWhiteSpace(CurrentToken))
+        {
+            return CurrentToken;
+        }
+
+        CurrentToken = await _tokenStorage.GetTokenAsync();
+        return CurrentToken;
+    }
+
     public void Logout()
     {
         CurrentToken = null;
+        _tokenStorage.ClearToken();
     }
 }
