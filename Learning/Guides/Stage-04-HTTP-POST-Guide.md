@@ -22,20 +22,22 @@
 ```mermaid
 sequenceDiagram
     actor User as משתמש
-    participant View as View<br/>ProductPage
-    participant VM as ViewModel<br/>ProductViewModel
-    participant Svc as Service<br/>ProductApiService
-    participant API as WebAPI<br/>fake.jsonmockapi.com
+    participant View as ProductPage (View)
+    participant VM as ProductViewModel (ViewModel)
+    participant Svc as ProductApiService (Service)
+    participant API as fake.jsonmockapi.com (WebAPI)
 
-    User->>View: ממלא טופס ולוחץ שלח (POST)
-    View->>VM: CreateProductCommand
-    VM->>VM: IsLoading = true
-    VM->>Svc: CreateProductAsync(newProduct)
-    Svc->>Svc: Serialize + StringContent
-    Svc->>API: HTTP POST /products (JSON)
-    API-->>Svc: 201 Created + JSON
-    Svc-->>VM: Raw JSON + ProductResponse
-    VM-->>View: מעדכן ResponseText + IsLoading = false
+    User->>View: ממלא שם, מחיר ומטבע ולוחץ "שלח (POST)"
+    View->>VM: CreateProductCommand (CanExecute מאמת קלט)
+    VM->>VM: IsLoading = true, יוצר אובייקט Product
+    VM->>Svc: await CreateProductAsync(newProduct)
+    Svc->>Svc: JsonSerializer.Serialize() + new StringContent(UTF8, application/json)
+    Svc->>API: HTTP POST /products + JSON Body
+    API-->>Svc: 201 Created + JSON Response
+    Svc->>Svc: EnsureSuccessStatusCode() + ReadAsStringAsync()
+    Svc-->>VM: מחזיר Raw JSON (ו-ParseProductResponse -> ProductResponse)
+    VM->>VM: מעדכן ResponseText ותצוגה + finally { IsLoading = false }
+    VM-->>View: המסך מתעדכן עם התגובה מהשרת
 ```
 
 ---

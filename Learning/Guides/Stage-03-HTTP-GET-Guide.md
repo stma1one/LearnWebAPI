@@ -29,20 +29,21 @@
 ```mermaid
 sequenceDiagram
     actor User as משתמש
-    participant View as View<br/>ProductPage
-    participant VM as ViewModel<br/>ProductViewModel
-    participant Svc as Service<br/>ProductApiService
-    participant API as WebAPI<br/>fake.jsonmockapi.com
+    participant View as ProductPage (View)
+    participant VM as ProductViewModel (ViewModel)
+    participant Svc as ProductApiService (Service)
+    participant API as fake.jsonmockapi.com (WebAPI)
 
-    User->>View: מזין Id=1 ולוחץ טען (GET)
+    User->>View: מזין Id=1 ולוחץ "טען מהשרת (GET)"
     View->>VM: LoadProductFromApiCommand
-    VM->>VM: IsLoading = true
-    VM->>Svc: GetProductAsync(1)
-    Svc->>API: HTTP GET /products/1
-    API-->>Svc: 200 OK + JSON
-    Svc->>Svc: EnsureSuccess + Deserialize
-    Svc-->>VM: Product
-    VM-->>View: מעדכן מסך + IsLoading = false
+    VM->>VM: IsLoading = true, ErrorMessage = ""
+    VM->>Svc: await GetProductAsync(1)
+    Svc->>API: HTTP GET /products/1 (Accept: application/json)
+    API-->>Svc: 200 OK + JSON String
+    Svc->>Svc: EnsureSuccessStatusCode() + ReadAsStringAsync() + Deserialize<Product>()
+    Svc-->>VM: מחזיר Product (Id=1, ProductName, Price, Currency)
+    VM->>VM: מעדכן ProductName, PriceText + finally { IsLoading = false }
+    VM-->>View: PropertyChanged מרענן את המסך
 ```
 
 ---
