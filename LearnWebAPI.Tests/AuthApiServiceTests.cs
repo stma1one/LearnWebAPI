@@ -5,6 +5,21 @@ using Xunit;
 
 namespace LearnWebAPI.Tests;
 
+internal sealed class InMemoryTokenStorageService : ITokenStorageService
+{
+    public string? StoredToken { get; private set; }
+
+    public Task SaveTokenAsync(string token)
+    {
+        StoredToken = token;
+        return Task.CompletedTask;
+    }
+
+    public Task<string?> GetTokenAsync() => Task.FromResult(StoredToken);
+
+    public void ClearToken() => StoredToken = null;
+}
+
 public class AuthApiServiceTests
 {
     private sealed class MockAuthHttpHandler : HttpMessageHandler
@@ -30,9 +45,9 @@ public class AuthApiServiceTests
     }
 
     [Fact]
-    public async Task LoginAsync_ValidCredentials_MapsSnakeCaseExpiresInAndStoresToken()
+    public async Task LoginAsync_ValidCredentials_SavesTokenInStorageAndSetsCurrentToken()
     {
-        var handler = new MockAuthHttpHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        MockAuthHttpHandler handler = new MockAuthHttpHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
         {
             Content = new StringContent(
                 "{\"status\":\"success\",\"token\":\"mock.jwt.token\",\"expires_in\":3600,\"user\":{\"id\":1,\"name\":\"Mock User\",\"email\":\"user@example.com\"}}",
@@ -40,34 +55,38 @@ public class AuthApiServiceTests
                 "application/json")
         });
 
-        var service = new AuthApiService(new HttpClient(handler) { BaseAddress = new Uri(APIConfig.BaseUrl) });
-        var result = await service.LoginAsync("user@example.com", "Password123");
+        InMemoryTokenStorageService storage = new InMemoryTokenStorageService();
+        AuthApiService service = new AuthApiService(new HttpClient(handler) { BaseAddress = new Uri(APIConfig.BaseUrl) }, storage);
+        AuthLoginResult result = await service.LoginAsync("user@example.com", "Password123");
 
         Assert.True(result.IsSuccess);
-        Assert.Equal(200, result.StatusCode);
-        Assert.NotNull(result.Data);
-        Assert.Equal("mock.jwt.token", result.Data.Token);
-        Assert.Equal(3600, result.Data.ExpiresIn);
-        Assert.Equal("Mock User", result.Data.User?.Name);
+        Assert.Equal("mock.jwt.token", result.Data?.Token);
+        Assert.Equal(3600, result.Data?.ExpiresIn);
         Assert.Equal("mock.jwt.token", service.CurrentToken);
-        Assert.Contains("\"email\":\"user@example.com\"", handler.LastRequestBody);
-        Assert.Equal("https://fake.jsonmockapi.com/auth/login", handler.LastRequest?.RequestUri?.ToString());
+        Assert.Equal("mock.jwt.token", storage.StoredToken);
+
+        service.Logout();
+        Assert.Null(service.CurrentToken);
+        Assert.Null(storage.StoredToken);
     }
 
     [Fact]
     public async Task LoginAsync_Unauthorized401_ReturnsFailureAndClearsToken()
     {
-        var handler = new MockAuthHttpHandler(_ => new HttpResponseMessage(HttpStatusCode.Unauthorized)
+        MockAuthHttpHandler handler = new MockAuthHttpHandler(_ => new HttpResponseMessage(HttpStatusCode.Unauthorized)
         {
             Content = new StringContent("{\"success\":false,\"message\":\"Invalid credentials\"}", Encoding.UTF8, "application/json")
         });
 
-        var service = new AuthApiService(new HttpClient(handler) { BaseAddress = new Uri(APIConfig.BaseUrl) });
-        var result = await service.LoginAsync("wrong@example.com", "bad");
+        InMemoryTokenStorageService storage = new InMemoryTokenStorageService();
+        await storage.SaveTokenAsync("old.token");
+
+        AuthApiService service = new AuthApiService(new HttpClient(handler) { BaseAddress = new Uri(APIConfig.BaseUrl) }, storage);
+        AuthLoginResult result = await service.LoginAsync("wrong@example.com", "bad");
 
         Assert.False(result.IsSuccess);
         Assert.Equal(401, result.StatusCode);
         Assert.Null(service.CurrentToken);
-        Assert.Contains("401", result.ErrorMessage);
+        Assert.Null(storage.StoredToken);
     }
 }

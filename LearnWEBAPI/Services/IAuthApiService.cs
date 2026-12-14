@@ -22,5 +22,6 @@ public interface IAuthApiService
     Task<AuthLoginResult> LoginAsync(string email, string password);
     Task<AuthLoginResult> SimpleLoginAsync(string usernameOrEmail, string password);
     Task<AuthRegisterResult> RegisterAsync(RegisterRequest request);
+    Task<string?> GetStoredTokenAsync();
     void Logout();
 }

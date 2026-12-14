@@ -27,6 +27,8 @@ public class RegisterViewModelTests
                 "{\"id\":69,\"name\":\"Dana Cohen\",\"email\":\"dana@example.com\"}",
                 string.Empty));
 
+        public Task<string?> GetStoredTokenAsync() => Task.FromResult<string?>(null);
+
         public void Logout() { }
     }
 
@@ -66,7 +68,7 @@ public class RegisterViewModelTests
             Content = new StringContent("{\"id\":69,\"name\":\"Dana Cohen\",\"email\":\"dana@example.com\",\"username\":\"dana.c\"}", Encoding.UTF8, "application/json")
         });
 
-        var service = new AuthApiService(new HttpClient(handler) { BaseAddress = new Uri(APIConfig.BaseUrl) });
+        var service = new AuthApiService(new HttpClient(handler) { BaseAddress = new Uri(APIConfig.BaseUrl) }, new InMemoryTokenStorageService());
         var result = await service.RegisterAsync(new RegisterRequest { Name = "Dana Cohen", Email = "dana@example.com", Password = "Password123" });
 
         Assert.True(result.IsSuccess);

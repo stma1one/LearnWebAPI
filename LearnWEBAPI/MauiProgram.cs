@@ -38,6 +38,7 @@ public static class MauiProgram
 
     private static MauiAppBuilder RegisterServices(this MauiAppBuilder builder)
     {
+        builder.Services.AddSingleton<ITokenStorageService, SecureTokenStorageService>();
         builder.Services.AddSingleton<IProductApiService, ProductApiService>();
         builder.Services.AddSingleton<IAuthApiService, AuthApiService>();
         builder.Services.AddSingleton<IDialogService, DialogService>();
