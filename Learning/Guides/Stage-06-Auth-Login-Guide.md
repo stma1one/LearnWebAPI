@@ -49,15 +49,108 @@ _httpClient.DefaultRequestHeaders.Authorization =
 
 ---
 
-## 2. היכן שומרים את ה-Token באפליקציית .NET MAUI?
+## 2. איפה הקוד ששומר ב-`SecureStorage` ואיך שולפים אותו בכל בקשה? (תהליך מלא מקצה לקצה)
+
+כדי שה־JWT Token יישמר בצורה מאובטחת גם לאחר סגירת האפליקציה **ויישלף אוטומטית בכל בקשת רשת** (`GET`, `POST`, `PUT`, `DELETE`), בנינו זרימה מלאה ב־3 תחנות:
+1. **שמירה (`SecureTokenStorageService`):** בעת הצלחת `AuthApiService.LoginAsync`, האסימון נשמר מוצפן באמצעות `SecureStorage.Default.SetAsync("auth_jwt_token", token)`.
+2. **שליפה וצירוף אוטומטי (`ProductApiService.AttachAuthorizationHeaderAsync`):** לפני כל בקשת מוצרים לשרת, השירות שולף את האסימון מ־`SecureStorage` (`GetTokenAsync()`) ומצרף אותו לכותרת `Authorization: Bearer <token>`.
+3. **מחיקה בהתנתקות (`Logout`):** קוראים ל־`SecureStorage.Default.Remove("auth_jwt_token")` ומנקים את `CurrentToken = null`.
 
 | אפשרות אחסון | דוגמת קוד ב-.NET MAUI | רמת אבטחה | מתי להשתמש? |
 | :--- | :--- | :--- | :--- |
-| **`SecureStorage` (מומלץ לייצור)** | `await SecureStorage.Default.SetAsync("auth_token", token);` | **גבוהה** — מוצפן ברמת מערכת ההפעלה (Android Keystore / iOS Keychain / Windows DPAPI) | ברירת המחדל לשמירת JWT כדי שהמשתמש יישאר מחובר גם אחרי סגירת האפליקציה |
-| **זיכרון בלבד (`CurrentToken` ב-Singleton)** | `public string? CurrentToken { get; private set; }` | **גבוהה בזמן ריצה** — נמחק אוטומטית בסגירת האפליקציה | מעולה לתרגול לימודי או לאפליקציות רגישות (כמו בנק) שדורשות התחברות מחדש בכל פתיחה |
-| **`Preferences` / קובץ טקסט רגיל** | `Preferences.Set("token", token)` — **לא להשתמש!** | **נמוכה (לא מוצפן!)** | **אסור** לשמירת Token או סיסמאות — שמור רק להגדרות תצוגה לא רגישות |
+| **`SecureStorage` (ממומש בפרויקט)** | `await SecureStorage.Default.SetAsync("auth_jwt_token", token);` | **גבוהה** — מוצפן ברמת מערכת ההפעלה (`Keystore` / `Keychain` / `DPAPI`) | ברירת המחדל לשמירת JWT בין הפעלות האפליקציה |
+| **זיכרון בלבד (`CurrentToken`)** | `public string? CurrentToken { get; private set; }` | **גבוהה בזמן ריצה** — נמחק בסגירת האפליקציה | לתרגול או לאפליקציות רגישות הדורשות התחברות מחדש בכל פתיחה |
+| **`Preferences` / קובץ טקסט** | `Preferences.Set("token", token)` — **אסור!** | **נמוכה (לא מוצפן!)** | **אסור** לשמירת Token או סיסמאות — רק להגדרות תצוגה |
 
-> **כלל ברזל בהתנתקות (`Logout`):** מוחקים את האסימון גם מהזיכרון (`CurrentToken = null`) וגם מ־`SecureStorage.Default.Remove("auth_token")`.
+### שלב א': שירות השמירה המאובטחת `SecureTokenStorageService`
+
+**איפה הקוד יושב:** `LearnWEBAPI/Services/ITokenStorageService.cs` ו־`LearnWEBAPI/Services/SecureTokenStorageService.cs` (נרשם כ־Singleton ב־`MauiProgram.cs`). ההפרדה לממשק מאפשרת שימוש ב־`SecureStorage` במכשיר אמיתי וב־`InMemoryTokenStorageService` בבדיקות היחידה.
+
+### שדות, תכונות ופעולות ב-`SecureTokenStorageService`
+
+| רכיב (`Member`) | סוג (`Const / Method`) | תפקיד במחלקה |
+| :--- | :--- | :--- |
+| `TokenKey` | `private const string` | המפתח הקבוע `"auth_jwt_token"` שבאמצעותו נשמר האסימון |
+| `SaveTokenAsync(string token)` | `Task` | שומר את ה־JWT מוצפן ב־`SecureStorage.Default.SetAsync` |
+| `GetTokenAsync()` | `Task<string?>` | שולף את ה־JWT מהאחסון המוצפן (`SecureStorage.Default.GetAsync`) |
+| `ClearToken()` | `void` | מוחק את ה־JWT מהאחסון בהתנתקות (`SecureStorage.Default.Remove`) |
+
+```csharp
+public class SecureTokenStorageService : ITokenStorageService
+{
+    private const string TokenKey = "auth_jwt_token";
+
+    public async Task SaveTokenAsync(string token)
+    {
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            ClearToken();
+            return;
+        }
+
+        await SecureStorage.Default.SetAsync(TokenKey, token);
+    }
+
+    public async Task<string?> GetTokenAsync()
+    {
+        return await SecureStorage.Default.GetAsync(TokenKey);
+    }
+
+    public void ClearToken()
+    {
+        SecureStorage.Default.Remove(TokenKey);
+    }
+}
+```
+
+### שלב ב': איך שולפים את ה-Token ומצרפים אותו בפעולות `GET` / `POST` / `PUT` / `DELETE`?
+
+**איפה הקוד יושב:** `LearnWEBAPI/Services/ProductApiService.cs`. בכל פעולה (`GetProductAsync`, `GetProductsAsync`, `CreateProductAsync`, `UpdateProductAsync`, `DeleteProductAsync`), השירות קורא תחילה לפעולת העזר `AttachAuthorizationHeaderAsync()`, השולפת את ה־Token מ־`ITokenStorageService` ומעדכנת את כותרת `Authorization` של `HttpClient`:
+
+```csharp
+private async Task AttachAuthorizationHeaderAsync()
+{
+    string? token = await _tokenStorage.GetTokenAsync();
+    if (!string.IsNullOrWhiteSpace(token))
+    {
+        _httpClient.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", token);
+    }
+    else
+    {
+        _httpClient.DefaultRequestHeaders.Authorization = null;
+    }
+}
+
+public async Task<Product?> GetProductAsync(int id)
+{
+    await AttachAuthorizationHeaderAsync();
+    HttpResponseMessage response = await _httpClient.GetAsync($"products/{id}");
+    response.EnsureSuccessStatusCode();
+
+    string json = await response.Content.ReadAsStringAsync();
+    return JsonSerializer.Deserialize<Product>(json, _jsonOptions);
+}
+```
+
+### תרשים זרימה מלא: שמירה ב-`SecureStorage` ושליפה בבקשת `GET`
+
+```mermaid
+sequenceDiagram
+    participant Login as LoginPage / AuthApiSvc
+    participant Store as SecureTokenStorageSvc
+    participant Prod as ProductApiService
+    participant API as WebAPI
+
+    Login->>API: POST /auth/login
+    API-->>Login: 200 OK (JWT Token)
+    Login->>Store: SaveTokenAsync(token)
+    Note over Prod,Store: בקריאה הבאה (למשל GET /products/1):
+    Prod->>Store: GetTokenAsync()
+    Store-->>Prod: מחזיר JWT Token
+    Prod->>API: GET /products/1 + Authorization: Bearer token
+    API-->>Prod: 200 OK + Product JSON
+```
 
 ---
 
@@ -235,8 +328,9 @@ public async Task<AuthLoginResult> LoginAsync(string email, string password)
             "התקבלה תשובה מהשרת ללא אסימון JWT תקין.");
     }
 
-    // שלב 7: שמירת האסימון בזיכרון והחזרת תוצאת ההצלחה ל-ViewModel
+    // שלב 7: שמירת האסימון בזיכרון וב-SecureStorage והחזרת תוצאת ההצלחה ל-ViewModel
     CurrentToken = loginResponse.Token;
+    await _tokenStorage.SaveTokenAsync(loginResponse.Token);
     return new AuthLoginResult(true, (int)response.StatusCode, loginResponse, rawJson, string.Empty);
 }
 ```
