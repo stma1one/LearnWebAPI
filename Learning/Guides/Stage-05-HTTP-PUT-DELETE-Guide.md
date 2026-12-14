@@ -31,25 +31,23 @@
 
 ```mermaid
 sequenceDiagram
-    actor User as משתמש
-    participant View as ProductPage (View)
-    participant VM as ProductViewModel (ViewModel)
-    participant Dlg as DialogService (Service)
-    participant Svc as ProductApiService (Service)
-    participant API as fake.jsonmockapi.com (WebAPI)
+    participant User as משתמש
+    participant View as View<br/>ProductPage
+    participant VM as ViewModel<br/>ProductVM
+    participant Dlg as Service<br/>DialogService
+    participant Svc as Service<br/>ProductApi
+    participant API as WebAPI<br/>Server
 
-    User->>View: לוחץ "מחק מוצר (DELETE)"
+    User->>View: לוחץ מחק (DELETE)
     View->>VM: DeleteProductCommand
-    VM->>Dlg: await ConfirmAsync("אישור מחיקה", ...)
-    Dlg-->>VM: true (או false -> עצירה מידית ללא בקשת רשת)
-    VM->>VM: IsLoading = true
-    VM->>Svc: await DeleteProductAsync(id)
-    Note over Svc: אין Serialize ואין גוף בקשה!
+    VM->>Dlg: ConfirmAsync("אישור מחיקה")
+    Dlg-->>VM: true (אם false -> עצירה)
+    VM->>Svc: DeleteProductAsync(id)
+    Note over Svc: אין Serialize ואין גוף!
     Svc->>API: HTTP DELETE /products/1
-    API-->>Svc: 200 OK {"message":"Deleted Successfully"}
-    Svc-->>VM: מחזיר Raw JSON
-    VM->>VM: מסיר מהרשימה Products רק אחרי הצלחה (ב-404/500 הרשימה לא משתנה!)
-    VM-->>View: מעדכן CollectionView + ResponseText
+    API-->>Svc: 200 OK Deleted
+    Svc-->>VM: Raw JSON
+    VM-->>View: מסיר רק אחרי הצלחה
 ```
 
 ---

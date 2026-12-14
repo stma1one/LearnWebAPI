@@ -15,10 +15,11 @@ flowchart TD
   AppShell -->|"Shell Tab / Flyout"| ProductPage
   AppShell -->|"Shell Tab / Flyout"| LoginPage
   AppShell -->|"Shell Tab / Flyout"| RegisterPage
+  AppShell -->|"Shell Tab / Flyout"| ImageUploadPage
 ```
 
 ### פרומפט שמור ליצירת תרשים זרימת המסכים בעיצוב גרפי:
-> צור תרשים זרימת מסכים (Screen Flow Diagram) נקי וברור עבור אפליקציית .NET MAUI. מסך הפתיחה וההיררכיה הראשיים מנוהלים ב-`AppShell`, והמסכים בפרויקט הם: `LoginPage, ProductPage, RegisterPage`. הצג חיצים ברורים למעברי הניווט (`Shell.Current.GoToAsync`) בין המסכים לפי מבנה ה-Mermaid שלעיל.
+> צור תרשים זרימת מסכים (Screen Flow Diagram) נקי וברור עבור אפליקציית .NET MAUI. מסך הפתיחה וההיררכיה הראשיים מנוהלים ב-`AppShell`, והמסכים בפרויקט הם: `ImageUploadPage, LoginPage, ProductPage, RegisterPage`. הצג חיצים ברורים למעברי הניווט (`Shell.Current.GoToAsync`) בין המסכים לפי מבנה ה-Mermaid שלעיל.
 
 ---
 
@@ -35,6 +36,12 @@ classDiagram
     +int Id
     +string Name
     +string Email
+  }
+  class ImageUploadResponse {
+    +string Url
+    +string Origin
+    +ImageSelection() record
+    +ImageUploadResult() record
   }
   class LoginRequest {
     +string Email
@@ -76,6 +83,7 @@ classDiagram
     +LoginAsync() Task~AuthLoginResult~
     +SimpleLoginAsync() Task~AuthLoginResult~
     +RegisterAsync() Task~AuthRegisterResult~
+    +GetStoredTokenAsync() Task~string?~
     +Logout() void
   }
   class DialogService {
@@ -89,7 +97,18 @@ classDiagram
   class IDialogService {
     <<interface>>
   }
+  class IImageUploadService {
+    <<interface>>
+  }
+  class ImageUploadService {
+    +PickImageFromDeviceAsync() Task~ImageSelection?~
+    +LoadSampleImageAsync() Task~ImageSelection~
+    +UploadImageAsync() Task~ImageUploadResult~
+  }
   class IProductApiService {
+    <<interface>>
+  }
+  class ITokenStorageService {
     <<interface>>
   }
   class ProductApiService {
@@ -100,7 +119,17 @@ classDiagram
     +DeleteProductAsync() Task~string~
     +ParseProductResponse() ProductResponse?
   }
+  class SecureTokenStorageService {
+    +SaveTokenAsync() Task
+    +GetTokenAsync() Task~string?~
+    +ClearToken() void
+  }
   class BaseViewModel {
+  }
+  class ImageUploadViewModel {
+    +PickImageAsync() Task
+    +LoadSampleImageAsync() Task
+    +UploadImageAsync() Task
   }
   class LoginViewModel {
     +LoginAsync() Task
@@ -117,6 +146,8 @@ classDiagram
   class RegisterViewModel {
     +RegisterAsync() Task
   }
+  class ImageUploadPage {
+  }
   class LoginPage {
   }
   class ProductPage {
@@ -124,9 +155,15 @@ classDiagram
   class RegisterPage {
   }
   IAuthApiService <|-- AuthApiService
+  AuthApiService ..> ITokenStorageService : DI
   IDialogService <|-- DialogService
+  IImageUploadService <|-- ImageUploadService
   IProductApiService <|-- ProductApiService
+  ProductApiService ..> ITokenStorageService : DI
+  ITokenStorageService <|-- SecureTokenStorageService
   INotifyPropertyChanged <|-- BaseViewModel
+  BaseViewModel <|-- ImageUploadViewModel
+  ImageUploadViewModel ..> IImageUploadService : DI
   BaseViewModel <|-- LoginViewModel
   LoginViewModel ..> IAuthApiService : DI
   BaseViewModel <|-- ProductViewModel
@@ -134,6 +171,8 @@ classDiagram
   ProductViewModel ..> IDialogService : DI
   BaseViewModel <|-- RegisterViewModel
   RegisterViewModel ..> IAuthApiService : DI
+  ContentPage <|-- ImageUploadPage
+  ImageUploadPage ..> ImageUploadViewModel : DI
   ContentPage <|-- LoginPage
   LoginPage ..> LoginViewModel : DI
   ContentPage <|-- ProductPage

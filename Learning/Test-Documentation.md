@@ -57,7 +57,8 @@
 
 | קובץ בדיקה | רכיב נבדק | תרחיש בדיקה | מטרת הבדיקה |
 | :--- | :--- | :--- | :--- |
-| `AuthApiServiceTests.cs` | `AuthApiService` | `LoginAsync_ValidCredentials_MapsSnakeCaseExpiresInAndStoresToken` | אימות `POST auth/login`, מיפוי `expires_in` באמצעות `[JsonPropertyName]` ושמירת `CurrentToken` |
+| `AuthApiServiceTests.cs` | `AuthApiService` | `LoginAsync_ValidCredentials_SavesTokenInStorageAndSetsCurrentToken` | אימות `POST auth/login`, שמירת ה־JWT ב־`ITokenStorageService` (`SecureStorage`) וניקויו ב־`Logout` |
+| `ProductApiServiceTests.cs` | `ProductApiService` | `GetProductAsync_ValidResponse_DeserializesProduct` | אימות שליפת Token מ־`ITokenStorageService` וצירוף `Authorization: Bearer` בבקשת `GET` |
 | `AuthApiServiceTests.cs` | `AuthApiService` | `LoginAsync_Unauthorized401_ReturnsFailureAndClearsToken` | אימות טיפול בקוד `401 Unauthorized` וניקוי האסימון |
 | `LoginViewModelTests.cs` | `LoginViewModel` | `LoginAsync_Success_UpdatesTokenUserAndExpiresIn` | עדכון `IsLoggedIn`, `UserName`, `JwtToken` ו־`ExpiresInText` |
 | `LoginViewModelTests.cs` | `LoginViewModel` | `LoginAsync_InvalidCredentials_SetsErrorMessage` | הצגת הודעת שגיאה 401 ללא קריסה |
@@ -65,3 +66,11 @@
 | `RegisterViewModelTests.cs` | `RegisterViewModel` | `RegisterCommand_MismatchedPasswords_CannotExecute` | וידוא ש־`CanExecute` חוסם סיסמאות לא תואמות |
 | `RegisterViewModelTests.cs` | `RegisterViewModel` | `RegisterAsync_ValidForm_SetsCreatedUserSummary` | יצירת משתמש והצגת פרטי `RegisterResponse` |
 | `RegisterViewModelTests.cs` | `AuthApiService` | `AuthApiService_RegisterAsync_SendsPostUsersAndMaps201Response` | אימות `POST /users` ומיפוי קוד `201 Created` |
+
+## שלב 7 (`stage-07-image-upload` — העלאת תמונה לשרת ב-`multipart/form-data`)
+
+| קובץ בדיקה | רכיב נבדק | תרחיש בדיקה | מטרת הבדיקה |
+| :--- | :--- | :--- | :--- |
+| `ImageUploadTests.cs` | `ImageUploadService` | `ImageUploadService_UploadImageAsync_SendsMultipartFormDataWithFileAndDescription` | אימות שליחת `multipart/form-data` עם `file` ושדה `description` |
+| `ImageUploadTests.cs` | `ImageUploadViewModel` | `ImageUploadViewModel_CannotUploadBeforeSelectingImage_AndSucceedsAfterLoadSample` | וידוא ש־`CanExecute` חוסם לפני בחירת תמונה ומצליח אחריה |
+| `ImageUploadTests.cs` | `ImageUploadViewModel` | `ImageUploadViewModel_ServerError_SetsErrorMessage` | הצגת הודעת שגיאה ואיפוס `IsLoading` בכשלון שרת `500` |

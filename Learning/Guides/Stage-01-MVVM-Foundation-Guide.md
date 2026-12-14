@@ -42,17 +42,17 @@
 
 ```mermaid
 sequenceDiagram
-    actor User as משתמש
-    participant View as ProductPage (View / XAML)
-    participant VM as ProductViewModel (ViewModel)
-    participant Model as Product (Model)
+    participant User as משתמש
+    participant View as View<br/>ProductPage
+    participant VM as ViewModel<br/>ProductVM
+    participant Model as Model<br/>Product
 
-    User->>View: מקליד ProductId ולוחץ "טען מוצר מקומי"
-    View->>VM: מפעיל LoadSampleProductCommand
-    VM->>Model: קורא אובייקט Product מהאוסף המקומי
+    User->>View: מזין Id ולוחץ טען מוצר
+    View->>VM: LoadSampleProductCommand
+    VM->>Model: קורא Product מהרשימה
     Model-->>VM: Id, ProductName, Price, Currency
-    VM-->>View: מעדכן ProductName ו-PriceText דרך PropertyChanged
-    View-->>User: מציג את המוצר המעודכן על המסך
+    VM-->>View: מעדכן ProductName ו-PriceText
+    View-->>User: מציג מוצר מעודכן
 ```
 
 ---
