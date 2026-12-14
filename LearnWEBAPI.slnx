@@ -1,5 +1,6 @@
 <Solution>
-  <Folder Name="/LearnWEBAPI/" />
   <Project Path="LearnWebAPI.Tests/LearnWebAPI.Tests.csproj" />
-  <Project Path="LearnWebAPI/LearnWebAPI.csproj" />
+  <Project Path="LearnWebAPI/LearnWebAPI.csproj">
+    <Deploy Solution="Debug|*" />
+  </Project>
 </Solution>
