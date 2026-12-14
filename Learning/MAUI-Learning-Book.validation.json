@@ -1,6 +1,11 @@
 {
   "html": "C:\\Users\\Owner\\source\\repos\\LearnWEBAPI\\Learning\\MAUI-Learning-Book.html",
   "pdf": "C:\\Users\\Owner\\source\\repos\\LearnWEBAPI\\LearnWEBAPI\\docs\\MAUI-Learning-Book.pdf",
-  "issues": [],
-  "passed": true
+  "issues": [
+    {
+      "kind": "broken-link",
+      "message": "External link unreachable (The read operation timed out): https://youtu.be/0ilheFP89Ng"
+    }
+  ],
+  "passed": false
 }
